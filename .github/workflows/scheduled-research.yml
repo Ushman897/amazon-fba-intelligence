@@ -48,6 +48,7 @@ jobs:
           print(f"**Status:** {report['status']}")
           print(f"- CSV files found: {report['csv_files_found']}")
           print(f"- Readable files: {report['readable_csv_files']}")
+          print(f"- Structurally usable files: {report.get('structurally_usable_csv_files', 0)}")
           print(f"- Data rows inventoried: {report['total_data_rows']}")
           print(f"- Generated (UTC): {report['generated_at_utc']}")
           print("")
