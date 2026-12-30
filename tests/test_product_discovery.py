@@ -134,6 +134,42 @@ class ProductDiscoveryTests(unittest.TestCase):
         self.assertFalse(result["evidence_complete"])
         self.assertIn("general evidence URL", result["review_notes"])
 
+    def test_reused_signal_url_is_not_counted_as_independent_evidence(self):
+        frame = pd.DataFrame([{
+            "product": "Reused source",
+            "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
+            "marketplace_fees": 4, "other_unit_costs": 1,
+            "monthly_sales_estimate": 100, "competitor_count": 10,
+            "source_url": "https://example.com/research",
+            "price_source_url": "https://example.com/shared",
+            "demand_source_url": "https://example.com/shared/",
+            "competition_source_url": "https://example.com/shared",
+            "observed_at": "2026-12-29",
+        }])
+        result = analyse_discovery(frame).iloc[0]
+        self.assertEqual(result["valid_signal_source_count"], 3)
+        self.assertEqual(result["distinct_signal_source_count"], 1)
+        self.assertFalse(result["evidence_complete"])
+        self.assertTrue(pd.isna(result["triage_score"]))
+        self.assertIn("must be distinct", result["review_notes"])
+        self.assertEqual(result["review_status"], "Blocked - complete source links")
+
+    def test_distinct_signal_urls_are_counted_separately(self):
+        frame = pd.DataFrame([{
+            "product": "Independent source URLs",
+            "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
+            "marketplace_fees": 4, "other_unit_costs": 1,
+            "monthly_sales_estimate": 100, "competitor_count": 10,
+            "source_url": "https://example.com/research",
+            "price_source_url": "https://example.com/price",
+            "demand_source_url": "https://example.com/demand",
+            "competition_source_url": "https://example.com/competition",
+            "observed_at": "2026-12-29",
+        }])
+        result = analyse_discovery(frame).iloc[0]
+        self.assertEqual(result["distinct_signal_source_count"], 3)
+        self.assertTrue(result["evidence_complete"])
+
     def test_missing_signal_specific_sources_withholds_score(self):
         frame = pd.DataFrame([{
             "product": "Source gaps",
