@@ -98,5 +98,27 @@ class ProductDiscoveryTests(unittest.TestCase):
         self.assertIn("demand evidence URL", result["review_notes"])
 
 
+    def test_stale_evidence_is_flagged_and_score_withheld(self):
+        frame = pd.DataFrame([{
+            "product": "Old research",
+            "selling_price": 25,
+            "supplier_cost": 8,
+            "delivery_cost": 2,
+            "marketplace_fees": 4,
+            "other_unit_costs": 1,
+            "monthly_sales_estimate": 100,
+            "competitor_count": 10,
+            "source_url": "https://example.com/research",
+            "price_source_url": "https://example.com/price",
+            "demand_source_url": "https://example.com/demand",
+            "competition_source_url": "https://example.com/competition",
+            "observed_at": "2026-10-01",
+        }])
+        result = analyse_discovery(frame).iloc[0]
+        self.assertEqual(result["evidence_freshness"], "Stale (over 30 days)")
+        self.assertFalse(result["evidence_complete"])
+        self.assertTrue(pd.isna(result["triage_score"]))
+        self.assertIn("over 30 days old", result["review_notes"])
+
 if __name__ == "__main__":
     unittest.main()
