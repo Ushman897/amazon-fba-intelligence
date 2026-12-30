@@ -1,0 +1,56 @@
+import unittest
+import pandas as pd
+
+from product_discovery import analyse_discovery, discovery_template
+
+
+class ProductDiscoveryTests(unittest.TestCase):
+    def test_template_has_expected_columns(self):
+        self.assertIn("selling_price", discovery_template().columns)
+        self.assertIn("source_url", discovery_template().columns)
+
+    def test_complete_observation_gets_transparent_triage(self):
+        frame = pd.DataFrame([{
+            "product": "Sample organiser",
+            "selling_price": 25,
+            "supplier_cost": 8,
+            "delivery_cost": 2,
+            "marketplace_fees": 4,
+            "other_unit_costs": 1,
+            "monthly_sales_estimate": 100,
+            "competitor_count": 10,
+            "source_url": "https://example.com/research",
+            "observed_at": "2026-12-29",
+        }])
+        result = analyse_discovery(frame).iloc[0]
+        self.assertEqual(result["estimated_unit_profit"], 10)
+        self.assertTrue(result["evidence_complete"])
+        self.assertIsInstance(result["triage_score"], float)
+        self.assertIn("independently verify", result["review_notes"])
+
+    def test_missing_evidence_withholds_score(self):
+        result = analyse_discovery(pd.DataFrame([{"product": "Unknown"}])).iloc[0]
+        self.assertFalse(result["evidence_complete"])
+        self.assertTrue(pd.isna(result["triage_score"]))
+        self.assertEqual(result["triage_band"], "Insufficient evidence")
+
+    def test_loss_is_flagged(self):
+        frame = pd.DataFrame([{
+            "product": "Loss maker",
+            "selling_price": 10,
+            "supplier_cost": 8,
+            "delivery_cost": 2,
+            "marketplace_fees": 2,
+            "other_unit_costs": 0,
+            "monthly_sales_estimate": 30,
+            "competitor_count": 4,
+            "source_url": "https://example.com/item",
+            "observed_at": "2026-12-29",
+        }])
+        result = analyse_discovery(frame).iloc[0]
+        self.assertEqual(result["estimated_unit_profit"], -2)
+        self.assertEqual(result["triage_band"], "Unprofitable on supplied inputs")
+
+
+if __name__ == "__main__":
+    unittest.main()
