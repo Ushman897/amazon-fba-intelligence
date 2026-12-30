@@ -1,4 +1,4 @@
-"""Permitted product-data imports for Amazon FBA Intelligence.
+"""Permitted product-data imports for Amazon Dropshipping Intelligence.
 
 Open Food Facts is a food-product catalogue, not an Amazon sales database.
 Its records do not establish selling price, sales volume, demand, or FBA fees.
