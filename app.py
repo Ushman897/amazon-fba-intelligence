@@ -1,9 +1,9 @@
-
 import streamlit as st
 import pandas as pd
 import plotly.express as px
 
 from research_engine import generate_sample_products
+from data_sources import search_open_food_facts, import_products_csv
 
 st.set_page_config(
     page_title="Amazon FBA Intelligence",
@@ -12,7 +12,7 @@ st.set_page_config(
 )
 
 # -----------------------------
-# DATA
+# SIMULATED BUSINESS DATA
 # -----------------------------
 
 if "products" not in st.session_state:
@@ -41,235 +41,196 @@ if "products" not in st.session_state:
     ])
 
 products = st.session_state.products.copy()
-
 products["Profit Per Unit (£)"] = (
-    products["Selling Price (£)"]
-    - products["Product Cost (£)"]
+    products["Selling Price (£)"] - products["Product Cost (£)"]
     - products["Estimated Fees (£)"]
 )
-
 products["Monthly Revenue (£)"] = (
-    products["Selling Price (£)"]
-    * products["Estimated Monthly Sales"]
+    products["Selling Price (£)"] * products["Estimated Monthly Sales"]
 )
-
 products["Monthly Profit (£)"] = (
-    products["Profit Per Unit (£)"]
-    * products["Estimated Monthly Sales"]
+    products["Profit Per Unit (£)"] * products["Estimated Monthly Sales"]
 )
-
 products["Margin (%)"] = (
-    products["Profit Per Unit (£)"]
-    / products["Selling Price (£)"]
-    * 100
+    products["Profit Per Unit (£)"] / products["Selling Price (£)"] * 100
 )
-
-# -----------------------------
-# RESEARCH DATA
-# -----------------------------
 
 research = generate_sample_products()
 
 # -----------------------------
-# SIDEBAR
+# NAVIGATION
 # -----------------------------
 
 st.sidebar.title("FBA Intelligence")
-
 page = st.sidebar.radio(
     "Navigation",
     [
         "Dashboard",
         "Product Research",
+        "Data Sources",
         "Profit Calculator",
         "Inventory Simulator"
     ]
 )
-
-st.sidebar.caption("Educational simulation — not live Amazon data.")
+st.sidebar.caption("Educational research platform — not live Amazon sales data.")
 
 # -----------------------------
 # DASHBOARD
 # -----------------------------
 
 if page == "Dashboard":
-
     st.title("Business Dashboard")
-    st.caption("Your simulated FBA business at a glance.")
-
-    total_revenue = products["Monthly Revenue (£)"].sum()
-    total_profit = products["Monthly Profit (£)"].sum()
-    total_units = products["Estimated Monthly Sales"].sum()
-    average_margin = products["Margin (%)"].mean()
+    st.caption("Illustrative business metrics based on sample data.")
 
     c1, c2, c3, c4 = st.columns(4)
-
-    c1.metric("Monthly Revenue", f"£{total_revenue:,.2f}")
-    c2.metric("Monthly Profit", f"£{total_profit:,.2f}")
-    c3.metric("Estimated Units", f"{total_units:,}")
-    c4.metric("Average Margin", f"{average_margin:.1f}%")
+    c1.metric("Monthly Revenue", f"£{products['Monthly Revenue (£)'].sum():,.2f}")
+    c2.metric("Monthly Profit", f"£{products['Monthly Profit (£)'].sum():,.2f}")
+    c3.metric("Estimated Units", f"{products['Estimated Monthly Sales'].sum():,}")
+    c4.metric("Average Margin", f"{products['Margin (%)'].mean():.1f}%")
 
     st.divider()
-
-    st.subheader("Monthly profit by product")
-
+    st.subheader("Monthly profit by sample product")
     chart = px.bar(
-        products,
-        x="Product",
-        y="Monthly Profit (£)",
-        text_auto=".2f"
+        products, x="Product", y="Monthly Profit (£)", text_auto=".2f"
     )
-
     st.plotly_chart(chart, use_container_width=True)
-
-    st.subheader("Product overview")
-
-    st.dataframe(
-        products,
-        use_container_width=True,
-        hide_index=True
-    )
+    st.subheader("Sample product overview")
+    st.dataframe(products, use_container_width=True, hide_index=True)
 
 # -----------------------------
 # PRODUCT RESEARCH
 # -----------------------------
 
 elif page == "Product Research":
-
     st.title("Product Research Engine")
-
-    st.caption(
-        "Automatically evaluates hypothetical product opportunities."
+    st.caption("These rankings use fictional demonstration inputs, not market evidence.")
+    st.warning(
+        "The current opportunity scores are illustrative only. "
+        "They must not be interpreted as evidence of real demand, competition or sales."
     )
 
-    st.info(
-        "All figures are fictional demonstration data, "
-        "not verified Amazon market information."
-    )
-
-    ranked = research.sort_values(
-        "score",
-        ascending=False
-    ).reset_index(drop=True)
-
-    st.subheader("Opportunity rankings")
+    ranked = research.sort_values("score", ascending=False).reset_index(drop=True)
+    st.subheader("Illustrative opportunity rankings")
 
     for _, product in ranked.iterrows():
-
         with st.container(border=True):
-
             st.markdown(f"### {product['product']}")
-
-            col1, col2, col3, col4 = st.columns(4)
-
-            col1.metric("Opportunity score", f"{product['score']}/100")
-            col2.metric("Unit profit", f"£{product['profit_per_unit']:.2f}")
-            col3.metric("Margin", f"{product['margin']:.1f}%")
-            col4.metric("Monthly profit", f"£{product['monthly_profit']:,.2f}")
-
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric("Illustrative score", f"{product['score']}/100")
+            c2.metric("Unit profit", f"£{product['profit_per_unit']:.2f}")
+            c3.metric("Margin", f"{product['margin']:.1f}%")
+            c4.metric("Illustrative monthly profit", f"£{product['monthly_profit']:,.2f}")
             st.progress(int(product["score"]))
-
-            st.write(f"**Assessment:** {product['rating']}")
-
+            st.write(f"**Sample assessment:** {product['rating']}")
             st.write(
-                f"Competition: {product['competition']}/100 | "
-                f"Demand indicator: {product['demand']}/100 | "
-                f"Risk: {product['risk']}/100"
+                f"Sample competition input: {product['competition']}/100 | "
+                f"Sample demand input: {product['demand']}/100 | "
+                f"Sample risk input: {product['risk']}/100"
+            )
+
+    st.subheader("Comparison")
+    display = ranked[
+        ["product", "selling_price", "profit_per_unit", "margin",
+         "monthly_sales", "monthly_profit", "competition", "demand", "risk", "score"]
+    ].copy()
+    display.columns = [
+        "Product", "Selling Price (£)", "Unit Profit (£)", "Margin (%)",
+        "Sample Monthly Sales", "Sample Monthly Profit (£)",
+        "Sample Competition", "Sample Demand", "Sample Risk", "Illustrative Score"
+    ]
+    st.dataframe(display, use_container_width=True, hide_index=True)
+
+    chart = px.bar(
+        ranked, x="product", y="score", text="score",
+        title="Illustrative scores only", range_y=[0, 100]
+    )
+    st.plotly_chart(chart, use_container_width=True)
+
+# -----------------------------
+# DATA SOURCES
+# -----------------------------
+
+elif page == "Data Sources":
+    st.title("Product Data Explorer")
+    st.caption("Search a public food-product catalogue or import your own product CSV.")
+
+    st.info(
+        "Open Food Facts contains community-contributed food-product records. "
+        "It is not an Amazon marketplace feed and does not provide Amazon prices, "
+        "sales volumes, FBA fees or supplier quotes."
+    )
+
+    st.subheader("Search Open Food Facts")
+    search_term = st.text_input(
+        "Food product search",
+        placeholder="e.g. oat biscuits, tomato soup, sparkling water"
+    )
+    result_limit = st.selectbox("Maximum results", [10, 20, 30, 50], index=1)
+
+    if st.button("Search catalogue", type="primary"):
+        if not search_term.strip():
+            st.warning("Enter a search term first.")
+        else:
+            with st.spinner("Searching the public catalogue..."):
+                try:
+                    results = search_open_food_facts(search_term, result_limit)
+                    st.session_state["off_results"] = results
+                    st.session_state["off_search_term"] = search_term
+                except Exception as exc:
+                    st.error(f"Catalogue search failed: {exc}")
+
+    if "off_results" in st.session_state:
+        results = st.session_state["off_results"]
+        st.subheader(f"Results for: {st.session_state.get('off_search_term', '')}")
+        if results.empty:
+            st.warning("No matching records were returned.")
+        else:
+            st.success(f"Retrieved {len(results)} catalogue records.")
+            st.dataframe(results, use_container_width=True, hide_index=True)
+            st.download_button(
+                "Download results as CSV",
+                data=results.to_csv(index=False).encode("utf-8"),
+                file_name="open_food_facts_results.csv",
+                mime="text/csv"
             )
 
     st.divider()
-
-    st.subheader("Full research comparison")
-
-    display = ranked[
-        [
-            "product",
-            "selling_price",
-            "profit_per_unit",
-            "margin",
-            "monthly_sales",
-            "monthly_profit",
-            "competition",
-            "demand",
-            "risk",
-            "score",
-            "rating"
-        ]
-    ].copy()
-
-    display.columns = [
-        "Product",
-        "Selling Price (£)",
-        "Unit Profit (£)",
-        "Margin (%)",
-        "Monthly Sales",
-        "Monthly Profit (£)",
-        "Competition",
-        "Demand",
-        "Risk",
-        "Score",
-        "Assessment"
-    ]
-
-    st.dataframe(
-        display,
-        use_container_width=True,
-        hide_index=True
-    )
-
-    st.subheader("Opportunity score comparison")
-
-    chart = px.bar(
-        ranked,
-        x="product",
-        y="score",
-        text="score",
-        title="Hypothetical product scores",
-        range_y=[0, 100]
-    )
-
-    st.plotly_chart(chart, use_container_width=True)
+    st.subheader("Import a product dataset")
+    uploaded = st.file_uploader("Upload a CSV file", type=["csv"])
+    if uploaded is not None:
+        try:
+            imported = import_products_csv(uploaded)
+            st.write(f"Imported {len(imported)} product rows.")
+            st.dataframe(imported, use_container_width=True, hide_index=True)
+            st.download_button(
+                "Download standardised CSV",
+                data=imported.to_csv(index=False).encode("utf-8"),
+                file_name="standardised_products.csv",
+                mime="text/csv"
+            )
+        except Exception as exc:
+            st.error(f"Could not import this CSV: {exc}")
 
 # -----------------------------
 # PROFIT CALCULATOR
 # -----------------------------
 
 elif page == "Profit Calculator":
-
     st.title("Profit Calculator")
-
     c1, c2 = st.columns(2)
-
     with c1:
-
         selling_price = st.number_input(
-            "Selling price (£)",
-            min_value=0.01,
-            value=24.99,
-            step=0.50
+            "Selling price (£)", min_value=0.01, value=24.99, step=0.50
         )
-
         product_cost = st.number_input(
-            "Product cost (£)",
-            min_value=0.0,
-            value=7.00,
-            step=0.50
+            "Product cost (£)", min_value=0.0, value=7.00, step=0.50
         )
-
     with c2:
-
         fees = st.number_input(
-            "Estimated fees (£)",
-            min_value=0.0,
-            value=5.50,
-            step=0.50
+            "Estimated fees (£)", min_value=0.0, value=5.50, step=0.50
         )
-
         monthly_sales = st.number_input(
-            "Estimated monthly sales",
-            min_value=0,
-            value=100,
-            step=10
+            "Estimated monthly sales", min_value=0, value=100, step=10
         )
 
     profit = selling_price - product_cost - fees
@@ -277,9 +238,7 @@ elif page == "Profit Calculator":
     monthly_profit = profit * monthly_sales
 
     st.divider()
-
     c1, c2, c3 = st.columns(3)
-
     c1.metric("Unit profit", f"£{profit:,.2f}")
     c2.metric("Margin", f"{margin:.1f}%")
     c3.metric("Monthly profit", f"£{monthly_profit:,.2f}")
@@ -290,10 +249,8 @@ elif page == "Profit Calculator":
         st.warning("This product breaks even.")
     else:
         st.success("Positive estimated unit profit.")
-
     st.caption(
-        "Simplified estimates. Other expenses, taxes, returns "
-        "and actual fulfilment fees are excluded."
+        "Simplified estimates. Other expenses, taxes, returns and actual fulfilment fees are excluded."
     )
 
 # -----------------------------
@@ -301,50 +258,24 @@ elif page == "Profit Calculator":
 # -----------------------------
 
 elif page == "Inventory Simulator":
-
     st.title("Inventory Simulator")
-
-    product_name = st.selectbox(
-        "Select product",
-        products["Product"].tolist()
-    )
-
-    stock = st.number_input(
-        "Current stock",
-        min_value=0,
-        value=100,
-        step=10
-    )
-
+    st.selectbox("Select product", products["Product"].tolist())
+    stock = st.number_input("Current stock", min_value=0, value=100, step=10)
     daily_sales = st.number_input(
-        "Estimated daily sales",
-        min_value=0.0,
-        value=4.0,
-        step=0.5
+        "Estimated daily sales", min_value=0.0, value=4.0, step=0.5
     )
 
     if daily_sales > 0:
-
         days_remaining = stock / daily_sales
-
-        st.metric(
-            "Estimated days of stock remaining",
-            f"{days_remaining:.1f} days"
-        )
-
+        st.metric("Estimated days of stock remaining", f"{days_remaining:.1f} days")
         if days_remaining < 7:
             st.warning("Simulated stock alert.")
         elif days_remaining < 30:
             st.info("Monitor simulated inventory.")
         else:
             st.success("Simulated stock level looks sufficient.")
-
     else:
         st.info("Enter a daily sales estimate above zero.")
 
 st.divider()
-
-st.caption(
-    "Amazon FBA Intelligence | Product Research Engine | "
-    "Educational simulation"
-)
+st.caption("Amazon FBA Intelligence | Research and simulation platform")
