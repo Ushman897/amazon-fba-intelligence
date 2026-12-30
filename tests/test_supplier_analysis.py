@@ -98,6 +98,50 @@ class SupplierAnalysisTests(unittest.TestCase):
         self.assertEqual(result.loc[0, "review_status"], "Needs review")
         self.assertIn("over 30 days old", result.loc[0, "review_notes"])
 
+    def test_stock_status_variants_are_flagged_as_unavailable(self):
+        for status in ("out-of-stock", "Sold out", "not available", "No stock"):
+            with self.subTest(status=status):
+                frame = pd.DataFrame([{
+                    "supplier_name": "Supplier",
+                    "product": "Item",
+                    "product_url": "https://supplier.example/item",
+                    "wholesale_price": 5,
+                    "shipping_cost": 2,
+                    "destination": "UK",
+                    "estimated_dispatch_days": 2,
+                    "stock_status": status,
+                    "dropshipping_terms": "Direct fulfilment stated",
+                    "blind_shipping_confirmed": "yes",
+                    "returns_policy_url": "https://supplier.example/returns",
+                    "observed_at": "2026-12-30",
+                    "source_url": "https://supplier.example/item",
+                }])
+                result = analyse_supplier_offers(frame)
+                self.assertEqual(result.loc[0, "review_status"], "Needs review")
+                self.assertIn("item is unavailable", result.loc[0, "review_notes"])
+
+    def test_negative_dropshipping_term_variants_are_flagged(self):
+        for terms in ("No drop shipping", "Does not offer dropshipping", "Not permitted"):
+            with self.subTest(terms=terms):
+                frame = pd.DataFrame([{
+                    "supplier_name": "Supplier",
+                    "product": "Item",
+                    "product_url": "https://supplier.example/item",
+                    "wholesale_price": 5,
+                    "shipping_cost": 2,
+                    "destination": "UK",
+                    "estimated_dispatch_days": 2,
+                    "stock_status": "In stock",
+                    "dropshipping_terms": terms,
+                    "blind_shipping_confirmed": "yes",
+                    "returns_policy_url": "https://supplier.example/returns",
+                    "observed_at": "2026-12-30",
+                    "source_url": "https://supplier.example/item",
+                }])
+                result = analyse_supplier_offers(frame)
+                self.assertEqual(result.loc[0, "review_status"], "Needs review")
+                self.assertIn("terms are not confirmed", result.loc[0, "review_notes"])
+
     def test_unknown_stock_and_unconfirmed_terms_are_not_ready(self):
         frame = pd.DataFrame([{
             "supplier_name": "Supplier",
