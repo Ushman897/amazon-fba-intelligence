@@ -268,15 +268,17 @@ elif page == "Candidate Analysis":
                         ).drop(columns=["_product_key"])
                         summary_columns = [
                             "evidence_records", "complete_records",
-                            "records_needing_attention", "distinct_metrics",
-                            "latest_observation",
+                            "records_needing_attention", "fresh_records",
+                            "ageing_records", "stale_records", "unknown_age_records",
+                            "distinct_metrics", "latest_observation",
                         ]
                         for column in summary_columns:
                             default = "" if column == "latest_observation" else 0
                             analysed[column] = analysed[column].fillna(default)
                         st.caption(
-                            "These counts measure recorded observations and basic completeness, "
-                            "not source reliability or whether claims are true."
+                            "Freshness bands: 0–7 days fresh, 8–30 days ageing, over 30 days stale. "
+                            "These counts measure recency and basic completeness, not source reliability "
+                            "or whether claims are true."
                         )
                         st.dataframe(
                             analysed[["product"] + summary_columns],
@@ -383,6 +385,7 @@ elif page == "Evidence Register":
                     "Complete — source still needs independent review"
                 )
                 st.metric("Records with basic provenance", f"{int(complete.sum())}/{len(evidence)}")
+                st.caption("Freshness: 0–7 days = fresh; 8–30 days = ageing; over 30 days = stale. Unknown or future dates are marked Unknown or flagged in Evidence Status.")
                 st.dataframe(evidence, use_container_width=True, hide_index=True)
                 st.download_button(
                     "Download checked evidence register",
