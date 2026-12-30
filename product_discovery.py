@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 COLUMNS = [
-    "product", "selling_price", "supplier_cost", "delivery_cost",
+    "product", "trend_keyword", "selling_price", "supplier_cost", "delivery_cost",
     "marketplace_fees", "other_unit_costs", "monthly_sales_estimate",
     "competitor_count", "source_url", "price_source_url", "demand_source_url", "competition_source_url", "observed_at", "notes",
 ]
@@ -42,6 +42,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     result = pd.DataFrame(index=frame.index)
     aliases = {
         "product": ["product", "product_name", "name"],
+        "trend_keyword": ["trend_keyword", "search_keyword", "trend term"],
         "selling_price": ["selling_price", "amazon_price", "marketplace_price"],
         "supplier_cost": ["supplier_cost", "wholesale_price", "product_cost"],
         "delivery_cost": ["delivery_cost", "shipping_cost", "supplier_delivery"],
