@@ -1,7 +1,7 @@
 import unittest
 import pandas as pd
 
-from product_discovery import analyse_discovery, discovery_template
+from product_discovery import analyse_discovery, discovery_template, summarise_product_discovery
 
 
 class ProductDiscoveryTests(unittest.TestCase):
