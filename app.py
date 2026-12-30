@@ -2,7 +2,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 
-from product_discovery import analyse_discovery, discovery_template
+from product_discovery import analyse_discovery, discovery_template, summarise_product_discovery
 from trend_analysis import analyse_trends, trends_template, attach_trend_signals, parse_google_trends_export
 from data_sources import import_products_csv
 from candidate_analysis import analyse_candidates, candidate_template
@@ -100,7 +100,33 @@ elif page == "Product Discovery":
             if candidates.empty:
                 st.warning("No named product candidates were found.")
             else:
-                st.metric("Candidates with complete, current inputs", f"{int(candidates['evidence_complete'].sum())}/{len(candidates)}")
+                summary = summarise_product_discovery(candidates)
+                metric_cols = st.columns(3)
+                metric_cols[0].metric("Total candidates", summary["total_candidates"])
+                metric_cols[1].metric("Assessable with complete inputs", summary["assessable_candidates"])
+                metric_cols[2].metric("Blocked / needs evidence", summary["blocked_candidates"])
+                st.caption("Assessable means the supplied fields passed basic completeness checks; it does not mean the product or its sources are verified.")
+                freshness_table = pd.DataFrame(
+                    [{"Evidence freshness": label, "Candidates": count}
+                     for label, count in summary["freshness_counts"].items()]
+                )
+                coverage_table = pd.DataFrame(
+                    [{"Signal URL coverage": label, "Candidates": count}
+                     for label, count in summary["source_coverage_counts"].items()]
+                )
+                if not freshness_table.empty:
+                    st.subheader("Candidate evidence freshness")
+                    st.dataframe(freshness_table, use_container_width=True, hide_index=True)
+                if not coverage_table.empty:
+                    st.subheader("Price, demand and competition source coverage")
+                    st.dataframe(coverage_table, use_container_width=True, hide_index=True)
+                issue_table = pd.DataFrame(
+                    [{"Information gap": issue, "Candidates affected": count}
+                     for issue, count in list(summary["issue_counts"].items())[:10]]
+                )
+                if not issue_table.empty:
+                    st.subheader("Most common candidate information gaps")
+                    st.dataframe(issue_table, use_container_width=True, hide_index=True)
                 st.caption("Optional: add a trend_keyword column to the candidate CSV, then upload a search-interest CSV to attach exact keyword matches.")
                 trend_match_file = st.file_uploader(
                     "Optional: upload search-interest observations CSV",
