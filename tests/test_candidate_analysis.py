@@ -152,6 +152,24 @@ class CandidateAnalysisTests(unittest.TestCase):
         ])
         self.assertEqual(len(analyse_candidates(frame)), 1)
 
+    def test_evidence_url_requires_http_or_https_and_a_hostname(self):
+        frame = pd.DataFrame([
+            {"Product": "Valid URL", "Evidence URL": "https://example.com/item"},
+            {"Product": "Missing scheme", "Evidence URL": "example.com/item"},
+            {"Product": "Wrong scheme", "Evidence URL": "ftp://example.com/item"},
+            {"Product": "Malformed port", "Evidence URL": "https://example.com:bad/item"},
+            {"Product": "Blank URL", "Evidence URL": ""},
+        ])
+        result = analyse_candidates(frame)
+        self.assertEqual(
+            result.loc[0, "evidence_status"],
+            "Source link supplied — verify independently",
+        )
+        self.assertTrue(
+            result.loc[1:3, "evidence_status"].str.startswith("Malformed source link").all()
+        )
+        self.assertEqual(result.loc[4, "evidence_status"], "No source link supplied")
+
     def test_template_has_expected_columns(self):
         self.assertIn("Evidence URL", candidate_template().columns)
 
