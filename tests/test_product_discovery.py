@@ -20,6 +20,9 @@ class ProductDiscoveryTests(unittest.TestCase):
             "monthly_sales_estimate": 100,
             "competitor_count": 10,
             "source_url": "https://example.com/research",
+            "price_source_url": "https://example.com/price",
+            "demand_source_url": "https://example.com/demand",
+            "competition_source_url": "https://example.com/competition",
             "observed_at": "2026-12-29",
         }])
         result = analyse_discovery(frame).iloc[0]
@@ -45,11 +48,33 @@ class ProductDiscoveryTests(unittest.TestCase):
             "monthly_sales_estimate": 30,
             "competitor_count": 4,
             "source_url": "https://example.com/item",
+            "price_source_url": "https://example.com/price",
+            "demand_source_url": "https://example.com/demand",
+            "competition_source_url": "https://example.com/competition",
             "observed_at": "2026-12-29",
         }])
         result = analyse_discovery(frame).iloc[0]
         self.assertEqual(result["estimated_unit_profit"], -2)
         self.assertEqual(result["triage_band"], "Unprofitable on supplied inputs")
+
+    def test_missing_signal_specific_sources_withholds_score(self):
+        frame = pd.DataFrame([{
+            "product": "Source gaps",
+            "selling_price": 25,
+            "supplier_cost": 8,
+            "delivery_cost": 2,
+            "marketplace_fees": 4,
+            "other_unit_costs": 1,
+            "monthly_sales_estimate": 100,
+            "competitor_count": 10,
+            "source_url": "https://example.com/research",
+            "observed_at": "2026-12-29",
+        }])
+        result = analyse_discovery(frame).iloc[0]
+        self.assertFalse(result["evidence_complete"])
+        self.assertTrue(pd.isna(result["triage_score"]))
+        self.assertIn("price evidence URL", result["review_notes"])
+        self.assertIn("demand evidence URL", result["review_notes"])
 
 
 if __name__ == "__main__":
