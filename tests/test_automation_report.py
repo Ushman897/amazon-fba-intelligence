@@ -5,12 +5,22 @@ from automation_report import build_report, classify_headers
 
 class AutomationReportTests(unittest.TestCase):
     def test_recognises_product_discovery_template(self):
-        result = classify_headers(["product", "selling_price", "supplier_cost", "observed_at"])
+        result = classify_headers([
+            "product", "selling_price", "supplier_cost", "delivery_cost",
+            "marketplace_fees", "other_unit_costs", "monthly_sales_estimate",
+            "competitor_count", "source_url", "price_source_url",
+            "demand_source_url", "competition_source_url", "observed_at",
+        ])
         self.assertEqual(result["schema_type"], "product_discovery")
         self.assertEqual(result["missing_required_columns"], [])
 
     def test_flags_incomplete_supplier_template(self):
-        result = classify_headers(["supplier_name", "product", "wholesale_price"])
+        result = classify_headers([
+            "supplier_name", "product", "product_url", "wholesale_price",
+            "destination", "estimated_dispatch_days", "stock_status",
+            "dropshipping_terms", "blind_shipping_confirmed", "returns_policy_url",
+            "observed_at", "source_url",
+        ])
         self.assertEqual(result["schema_type"], "supplier_offers")
         self.assertEqual(result["missing_required_columns"], ["shipping_cost"])
 
