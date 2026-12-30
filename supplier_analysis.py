@@ -150,8 +150,8 @@ def match_supplier_offers_to_candidates(
         source = next(
             (candidate_lookup[n] for n in {
                 "selling_price": ["selling_price", "price", "selling price"],
-                "marketplace_fees": ["marketplace_fees", "amazon_fees", "fees"],
-                "other_unit_costs": ["other_unit_costs", "other_costs"],
+                "marketplace_fees": ["marketplace_fees", "marketplace fees", "amazon_fees", "fees"],
+                "other_unit_costs": ["other_unit_costs", "other unit costs", "other_costs", "other costs"],
             }[name] if n in candidate_lookup),
             None,
         )
