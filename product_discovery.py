@@ -11,7 +11,7 @@ import pandas as pd
 COLUMNS = [
     "product", "selling_price", "supplier_cost", "delivery_cost",
     "marketplace_fees", "other_unit_costs", "monthly_sales_estimate",
-    "competitor_count", "source_url", "observed_at", "notes",
+    "competitor_count", "source_url", "price_source_url", "demand_source_url", "competition_source_url", "observed_at", "notes",
 ]
 
 
@@ -49,6 +49,9 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         "monthly_sales_estimate": ["monthly_sales_estimate", "monthly_units", "monthly_sales"],
         "competitor_count": ["competitor_count", "competitors"],
         "source_url": ["source_url", "evidence_url", "url"],
+        "price_source_url": ["price_source_url", "price_evidence_url"],
+        "demand_source_url": ["demand_source_url", "demand_evidence_url"],
+        "competition_source_url": ["competition_source_url", "competition_evidence_url"],
         "observed_at": ["observed_at", "date_observed", "checked_at"],
         "notes": ["notes", "comments"],
     }
@@ -67,7 +70,8 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     for col in numeric:
         result[col] = pd.to_numeric(result[col], errors="coerce")
 
-    result["source_url"] = result["source_url"].fillna("").astype(str).str.strip()
+    for url_col in ["source_url", "price_source_url", "demand_source_url", "competition_source_url"]:
+        result[url_col] = result[url_col].fillna("").astype(str).str.strip()
     result["observed_at"] = result["observed_at"].fillna("").astype(str).str.strip()
     result["notes"] = result["notes"].fillna("").astype(str).str.strip()
 
@@ -85,7 +89,10 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         if pd.notna(row["selling_price"]) and row["selling_price"] <= 0:
             issues.append("Selling price must be greater than zero")
         if not _valid_url(row["source_url"]):
-            issues.append("Missing or invalid evidence URL")
+            issues.append("Missing or invalid general evidence URL")
+        for label, url_col in [("price", "price_source_url"), ("demand", "demand_source_url"), ("competition", "competition_source_url")]:
+            if not _valid_url(row[url_col]):
+                issues.append(f"Missing or invalid {label} evidence URL")
         date = pd.to_datetime(row["observed_at"], utc=True, errors="coerce")
         age = (today - date.normalize()).days if not pd.isna(date) else None
         if age is None:
@@ -93,7 +100,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         elif age < 0:
             issues.append("Observation date is in the future")
         if pd.isna(row["monthly_sales_estimate"]) or row["monthly_sales_estimate"] < 0:
-            issues.append("Missing or invalid monthly demand observation")
+            issues.append("Missing or invalid monthly demand estimate")
         if pd.isna(row["competitor_count"]) or row["competitor_count"] < 0:
             issues.append("Missing or invalid competitor count")
 
