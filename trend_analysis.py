@@ -1,0 +1,70 @@
+"""Analyse manually exported Google Trends interest observations.
+
+This measures relative search interest only, never sales, units, revenue, or Amazon demand.
+"""
+from __future__ import annotations
+import numpy as np
+import pandas as pd
+
+TEMPLATE_COLUMNS = ["keyword", "observed_at", "interest_index", "region", "source_url"]
+
+def trends_template() -> pd.DataFrame:
+    return pd.DataFrame(columns=TEMPLATE_COLUMNS)
+
+def analyse_trends(frame: pd.DataFrame) -> pd.DataFrame:
+    columns = ["keyword", "region", "observations", "first_observed", "latest_observed",
+               "first_interest", "latest_interest", "change_points", "direction",
+               "source_url", "review_notes"]
+    if frame is None or frame.empty:
+        return pd.DataFrame(columns=columns)
+    lookup = {str(c).strip().lower().replace(" ", "_"): c for c in frame.columns}
+    aliases = {
+        "keyword": ["keyword", "search_term", "query", "product"],
+        "observed_at": ["observed_at", "date", "week", "month"],
+        "interest_index": ["interest_index", "interest", "search_interest", "value"],
+        "region": ["region", "geo", "country"],
+        "source_url": ["source_url", "url", "evidence_url"],
+    }
+    data = pd.DataFrame(index=frame.index)
+    for target, choices in aliases.items():
+        source = next((lookup[x] for x in choices if x in lookup), None)
+        data[target] = frame[source] if source is not None else ""
+    data["keyword"] = data["keyword"].fillna("").astype(str).str.strip()
+    data = data[data["keyword"].ne("")].copy()
+    if data.empty:
+        return pd.DataFrame(columns=columns)
+    data["observed_at"] = pd.to_datetime(data["observed_at"], errors="coerce", utc=True)
+    data["interest_index"] = pd.to_numeric(data["interest_index"], errors="coerce")
+    data["interest_index"] = data["interest_index"].where(
+        np.isfinite(data["interest_index"]) & data["interest_index"].between(0, 100), np.nan)
+    data["region"] = data["region"].fillna("").astype(str).str.strip()
+    data["source_url"] = data["source_url"].fillna("").astype(str).str.strip()
+    output = []
+    for keyword, group in data.groupby("keyword", sort=True):
+        valid = group.dropna(subset=["observed_at", "interest_index"]).sort_values("observed_at")
+        valid = valid.groupby("observed_at", as_index=False).agg(
+            interest_index=("interest_index", "mean"),
+            region=("region", "last"), source_url=("source_url", "last"))
+        urls = [u for u in valid["source_url"] if u.startswith(("https://", "http://"))]
+        region = next((v for v in valid["region"] if v), "")
+        if len(valid) < 2:
+            output.append({
+                "keyword": keyword, "region": region, "observations": len(valid),
+                "first_observed": valid["observed_at"].min() if len(valid) else pd.NaT,
+                "latest_observed": valid["observed_at"].max() if len(valid) else pd.NaT,
+                "first_interest": valid["interest_index"].iloc[0] if len(valid) else pd.NA,
+                "latest_interest": valid["interest_index"].iloc[-1] if len(valid) else pd.NA,
+                "change_points": pd.NA, "direction": "Insufficient observations",
+                "source_url": urls[-1] if urls else "",
+                "review_notes": "At least two valid dated observations are required; search interest is not sales data."})
+            continue
+        first, latest = float(valid["interest_index"].iloc[0]), float(valid["interest_index"].iloc[-1])
+        change = round(latest - first, 1)
+        direction = "Rising" if change > 2 else "Falling" if change < -2 else "Broadly stable"
+        output.append({
+            "keyword": keyword, "region": region, "observations": len(valid),
+            "first_observed": valid["observed_at"].iloc[0], "latest_observed": valid["observed_at"].iloc[-1],
+            "first_interest": first, "latest_interest": latest, "change_points": change,
+            "direction": direction, "source_url": urls[-1] if urls else "",
+            "review_notes": "Relative Google search interest only; not Amazon searches, sales volume, or a demand forecast."})
+    return pd.DataFrame(output, columns=columns)
