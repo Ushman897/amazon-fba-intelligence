@@ -5,8 +5,6 @@ estimate demand, validate marketplace sales, or recommend purchases.
 """
 from __future__ import annotations
 
-from typing import Any
-
 import pandas as pd
 
 
@@ -15,7 +13,7 @@ ALIASES = {
     "selling_price": ["selling_price", "price", "selling price", "selling_price_gbp"],
     "product_cost": ["product_cost", "unit_cost", "supplier_cost", "product cost"],
     "amazon_fees": ["amazon_fees", "estimated_fees", "fees", "amazon fees"],
-    "other_unit_costs": ["other_unit_costs", "other_costs", "shipping", "other costs"],
+    "other_unit_costs": ["other_unit_costs", "other_unit_cost", "other costs", "other unit costs", "shipping"],
     "monthly_units": ["monthly_units", "monthly_sales", "units_per_month", "monthly sales"],
     "evidence_url": ["evidence_url", "source_url", "url", "source"],
 }
@@ -41,8 +39,6 @@ def analyse_candidates(frame: pd.DataFrame) -> pd.DataFrame:
     for column in numeric:
         result[column] = pd.to_numeric(result[column], errors="coerce")
 
-    # Costs default to zero only when explicitly absent; missing selling price
-    # or product cost stays missing so incomplete rows cannot look profitable.
     for column in ["amazon_fees", "other_unit_costs"]:
         result[column] = result[column].fillna(0)
 
