@@ -1,0 +1,58 @@
+import unittest
+from datetime import datetime, timezone
+
+import pandas as pd
+
+from evidence_register import analyse_evidence, evidence_template
+
+
+class EvidenceRegisterTests(unittest.TestCase):
+    def test_template_contains_provenance_fields(self):
+        self.assertEqual(
+            list(evidence_template().columns),
+            ["product", "metric", "value", "unit", "source_type",
+             "source_url", "observed_at", "notes"],
+        )
+
+    def test_complete_record_is_labelled_for_review_not_verified(self):
+        frame = pd.DataFrame([{
+            "Product": "Example item",
+            "Metric": "Listed price",
+            "Value": "19.99",
+            "Unit": "GBP",
+            "Source Type": "Public listing",
+            "Source URL": "https://example.com/item",
+            "Observed At": datetime.now(timezone.utc).date().isoformat(),
+        }])
+        row = analyse_evidence(frame).iloc[0]
+        self.assertEqual(row["evidence_status"], "Complete — source still needs independent review")
+        self.assertEqual(row["age_days"], 0)
+
+    def test_missing_source_and_date_are_flagged(self):
+        frame = pd.DataFrame([{"Product": "Example", "Metric": "Price", "Value": "12"}])
+        row = analyse_evidence(frame).iloc[0]
+        self.assertIn("Missing source URL", row["evidence_status"])
+        self.assertIn("Missing or invalid observation date", row["evidence_status"])
+
+    def test_non_http_source_is_rejected(self):
+        frame = pd.DataFrame([{
+            "Product": "Example", "Metric": "Price", "Value": "12",
+            "Source URL": "javascript:alert(1)",
+            "Observed At": "2026-01-01",
+        }])
+        row = analyse_evidence(frame).iloc[0]
+        self.assertIn("Source URL must be HTTP or HTTPS", row["evidence_status"])
+
+    def test_future_date_is_flagged(self):
+        future = (datetime.now(timezone.utc).date().replace(year=datetime.now(timezone.utc).year + 1)).isoformat()
+        frame = pd.DataFrame([{
+            "Product": "Example", "Metric": "Price", "Value": "12",
+            "Source URL": "https://example.com",
+            "Observed At": future,
+        }])
+        row = analyse_evidence(frame).iloc[0]
+        self.assertIn("Observation date is in the future", row["evidence_status"])
+
+
+if __name__ == "__main__":
+    unittest.main()
