@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
-from evidence_register import analyse_evidence, evidence_template
+from evidence_register import analyse_evidence, evidence_template, summarise_evidence
 
 
 class EvidenceRegisterTests(unittest.TestCase):
@@ -42,6 +42,22 @@ class EvidenceRegisterTests(unittest.TestCase):
         }])
         row = analyse_evidence(frame).iloc[0]
         self.assertIn("Source URL must be HTTP or HTTPS", row["evidence_status"])
+
+
+    def test_product_summary_counts_records_and_latest_date(self):
+        frame = pd.DataFrame([
+            {"Product": "Example", "Metric": "Price", "Value": "10",
+             "Source URL": "https://example.com/a", "Observed At": "2026-12-28"},
+            {"Product": "example", "Metric": "Reviews", "Value": "25",
+             "Source URL": "https://example.com/b", "Observed At": "2026-12-29"},
+            {"Product": "Example", "Metric": "Rank", "Value": "5"},
+        ])
+        summary = summarise_evidence(frame).iloc[0]
+        self.assertEqual(summary["evidence_records"], 3)
+        self.assertEqual(summary["complete_records"], 2)
+        self.assertEqual(summary["records_needing_attention"], 1)
+        self.assertEqual(summary["distinct_metrics"], 3)
+        self.assertEqual(summary["latest_observation"], "2026-12-29")
 
     def test_future_date_is_flagged(self):
         future = (datetime.now(timezone.utc).date().replace(year=datetime.now(timezone.utc).year + 1)).isoformat()
