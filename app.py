@@ -290,9 +290,9 @@ elif page == "Candidate Analysis":
                 incomplete = analysed[~analysed["inputs_complete"]]
                 if not incomplete.empty:
                     st.warning(
-                        f"{len(incomplete)} candidate(s) are missing one or more required "
-                        "unit-cost inputs (selling price, product cost, Amazon fees or other "
-                        "unit costs). Their unit profit is withheld until the inputs are complete."
+                        f"{len(incomplete)} candidate(s) have incomplete or invalid unit-cost "
+                        "inputs. Check the Validation Notes column; unit profit is withheld "
+                        "until the required price and cost figures pass basic checks."
                     )
 
                 chart_data = analysed[analysed["unit_profit"].notna()]
