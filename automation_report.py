@@ -94,7 +94,7 @@ def build_report(inspected: list[dict]) -> dict:
     )
     if usable:
         status_label = "ready_for_review"
-    elif readable:
+    elif inspected:
         status_label = "needs_attention"
     else:
         status_label = "waiting_for_research_data"
