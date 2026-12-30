@@ -120,5 +120,31 @@ class ProductDiscoveryTests(unittest.TestCase):
         self.assertTrue(pd.isna(result["triage_score"]))
         self.assertIn("over 30 days old", result["review_notes"])
 
+
+    def test_duplicate_names_are_flagged_and_scores_withheld(self):
+        base = {
+            "selling_price": 25,
+            "supplier_cost": 8,
+            "delivery_cost": 2,
+            "marketplace_fees": 4,
+            "other_unit_costs": 1,
+            "monthly_sales_estimate": 100,
+            "competitor_count": 10,
+            "source_url": "https://example.com/research",
+            "price_source_url": "https://example.com/price",
+            "demand_source_url": "https://example.com/demand",
+            "competition_source_url": "https://example.com/competition",
+            "observed_at": "2026-12-29",
+        }
+        frame = pd.DataFrame([
+            {"product": "Sample Organiser", **base},
+            {"product": "  sample   organiser ", **base},
+        ])
+        result = analyse_discovery(frame)
+        self.assertTrue(result["duplicate_candidate"].all())
+        self.assertFalse(result["evidence_complete"].any())
+        self.assertTrue(result["triage_score"].isna().all())
+        self.assertTrue(result["review_notes"].str.contains("Duplicate product name").all())
+
 if __name__ == "__main__":
     unittest.main()
