@@ -3,11 +3,23 @@ import pandas as pd
 import plotly.express as px
 
 from product_discovery import analyse_discovery, discovery_template
-from trend_analysis import analyse_trends, trends_template, attach_trend_signals
+from trend_analysis import analyse_trends, trends_template, attach_trend_signals, parse_google_trends_export
 from data_sources import import_products_csv
 from candidate_analysis import analyse_candidates, candidate_template
 from evidence_register import analyse_evidence, evidence_template, summarise_evidence
 from supplier_analysis import analyse_supplier_offers, match_supplier_offers_to_candidates, supplier_template
+
+
+
+def load_trend_observations(uploaded_file):
+    """Accept either the app's normalised template or a raw Google Trends export."""
+    content = uploaded_file.getvalue()
+    normalised = pd.read_csv(pd.io.common.BytesIO(content))
+    normalised_columns = {str(column).strip().lower() for column in normalised.columns}
+    if {"keyword", "observed_at", "interest_index"}.issubset(normalised_columns):
+        return normalised
+    raw = pd.read_csv(pd.io.common.BytesIO(content), header=None)
+    return parse_google_trends_export(raw)
 
 
 st.set_page_config(
@@ -98,7 +110,7 @@ elif page == "Product Discovery":
                 )
                 if trend_match_file is not None:
                     try:
-                        trend_summary = analyse_trends(pd.read_csv(trend_match_file))
+                        trend_summary = analyse_trends(load_trend_observations(trend_match_file))
                         candidates = attach_trend_signals(candidates, trend_summary)
                         st.dataframe(
                             candidates[["product", "trend_keyword", "trend_direction", "trend_change_points",
@@ -136,8 +148,8 @@ elif page == "Search Interest Trends":
         "A rising line does not prove that a product sells on Amazon or that it is commercially viable."
     )
     st.markdown(
-        "[Open Google Trends](https://trends.google.com/trends/) and export an interest-over-time chart as CSV. "
-        "Use the normalised template below to record the dates and index values."
+        "[Open Google Trends](https://trends.google.com/trends/) and export an Interest over time chart as CSV. "
+        "You can upload that original export directly, or use the normalised template below."
     )
     trend_template = trends_template()
     st.download_button(
@@ -147,12 +159,12 @@ elif page == "Search Interest Trends":
         mime="text/csv",
     )
     trend_upload = st.file_uploader(
-        "Upload normalised search-interest CSV", type=["csv"], key="search_interest_csv",
-        help="Required: keyword, observed_at, interest_index. Optional: region, source_url.",
+        "Upload Google Trends export or normalised search-interest CSV", type=["csv"], key="search_interest_csv",
+        help="Accepts the original Google Trends Interest over time CSV or the app template.",
     )
     if trend_upload is not None:
         try:
-            trend_results = analyse_trends(pd.read_csv(trend_upload))
+            trend_results = analyse_trends(load_trend_observations(trend_upload))
             if trend_results.empty:
                 st.warning("No keyword observations were found.")
             else:
