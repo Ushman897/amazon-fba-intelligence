@@ -23,7 +23,11 @@ def discovery_template() -> pd.DataFrame:
 def _valid_url(value: object) -> bool:
     try:
         parsed = urlparse(str(value).strip())
-        return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            return False
+        # Accessing .port also validates malformed and out-of-range port values.
+        _ = parsed.port
+        return True
     except Exception:
         return False
 
@@ -33,7 +37,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     output_columns = COLUMNS + [
         "estimated_unit_profit", "estimated_margin_percent",
         "evidence_age_days", "evidence_freshness", "duplicate_candidate", "evidence_complete", "triage_score",
-        "triage_band", "review_notes",
+        "triage_band", "valid_signal_source_count", "signal_source_coverage", "review_notes",
     ]
     if frame is None or frame.empty:
         return pd.DataFrame(columns=output_columns)
@@ -83,6 +87,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     duplicate_flags = duplicate_key.duplicated(keep=False)
 
     profits, margins, ages, freshness, duplicates, complete_flags, scores, bands, all_notes = [], [], [], [], [], [], [], [], []
+    source_counts, source_coverage = [], []
     today = pd.Timestamp.now(tz="UTC").normalize()
     for position, (_, row) in enumerate(result.iterrows()):
         issues = []
@@ -100,7 +105,13 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
             issues.append("Selling price must be greater than zero")
         if not _valid_url(row["source_url"]):
             issues.append("Missing or invalid general evidence URL")
-        for label, url_col in [("price", "price_source_url"), ("demand", "demand_source_url"), ("competition", "competition_source_url")]:
+        signal_sources = [
+            ("price", "price_source_url"),
+            ("demand", "demand_source_url"),
+            ("competition", "competition_source_url"),
+        ]
+        valid_signal_count = sum(_valid_url(row[url_col]) for _, url_col in signal_sources)
+        for label, url_col in signal_sources:
             if not _valid_url(row[url_col]):
                 issues.append(f"Missing or invalid {label} evidence URL")
         date = pd.to_datetime(row["observed_at"], utc=True, errors="coerce")
@@ -149,6 +160,8 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         scores.append(score if score is not None else pd.NA)
         bands.append(band)
         all_notes.append("; ".join(issues) if issues else "Inputs complete; independently verify every source and estimate")
+        source_counts.append(valid_signal_count)
+        source_coverage.append(f"{valid_signal_count}/3 signal sources have valid URL formats")
 
     result["estimated_unit_profit"] = profits
     result["estimated_margin_percent"] = margins
@@ -158,5 +171,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     result["evidence_complete"] = complete_flags
     result["triage_score"] = scores
     result["triage_band"] = bands
+    result["valid_signal_source_count"] = source_counts
+    result["signal_source_coverage"] = source_coverage
     result["review_notes"] = all_notes
     return result[output_columns].reset_index(drop=True)
