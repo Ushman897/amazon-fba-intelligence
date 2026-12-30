@@ -250,3 +250,42 @@ def match_supplier_offers_to_candidates(
         - result["marketplace_fees"] - result["other_unit_costs"]
     ).where(valid)
     return result[columns].reset_index(drop=True)
+
+
+def add_supplier_comparison_context(matched: pd.DataFrame) -> pd.DataFrame:
+    """Add cost context within each exact-matched product, without ranking suppliers.
+
+    Only offers that passed basic completeness checks are compared. The labels
+    describe supplied landed costs, not supplier quality or a recommendation.
+    """
+    result = matched.copy()
+    if result.empty:
+        result["matched_supplier_count"] = pd.Series(dtype="int64")
+        result["ready_supplier_count"] = pd.Series(dtype="int64")
+        result["landed_cost_comparison"] = pd.Series(dtype="object")
+        result["difference_from_lowest_ready_cost"] = pd.Series(dtype="Float64")
+        return result
+
+    ready = result["supplier_review_status"].eq("Ready for manual verification")
+    valid_cost = result["landed_supplier_cost"].map(
+        lambda value: pd.notna(value) and math.isfinite(float(value)) and value >= 0
+    )
+    comparable = ready & valid_cost
+    result["matched_supplier_count"] = result.groupby("product")["supplier_name"].transform("size")
+    result["ready_supplier_count"] = comparable.groupby(result["product"]).transform("sum").astype(int)
+    result["difference_from_lowest_ready_cost"] = pd.Series(pd.NA, index=result.index, dtype="Float64")
+    result["landed_cost_comparison"] = "Not comparable — offer needs review"
+
+    for product, indexes in result.groupby("product").groups.items():
+        eligible = [idx for idx in indexes if bool(comparable.loc[idx])]
+        if not eligible:
+            continue
+        lowest = float(result.loc[eligible, "landed_supplier_cost"].min())
+        for idx in eligible:
+            difference = float(result.loc[idx, "landed_supplier_cost"]) - lowest
+            result.loc[idx, "difference_from_lowest_ready_cost"] = difference
+            if math.isclose(difference, 0.0, rel_tol=1e-9, abs_tol=1e-9):
+                result.loc[idx, "landed_cost_comparison"] = "Lowest supplied landed cost (not a recommendation)"
+            else:
+                result.loc[idx, "landed_cost_comparison"] = "Higher supplied landed cost"
+    return result
