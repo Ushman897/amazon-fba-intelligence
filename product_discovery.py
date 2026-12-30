@@ -32,7 +32,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     """Calculate economics and evidence completeness without inventing inputs."""
     output_columns = COLUMNS + [
         "estimated_unit_profit", "estimated_margin_percent",
-        "evidence_age_days", "evidence_freshness", "evidence_complete", "triage_score",
+        "evidence_age_days", "evidence_freshness", "duplicate_candidate", "evidence_complete", "triage_score",
         "triage_band", "review_notes",
     ]
     if frame is None or frame.empty:
@@ -79,10 +79,16 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     result["observed_at"] = result["observed_at"].fillna("").astype(str).str.strip()
     result["notes"] = result["notes"].fillna("").astype(str).str.strip()
 
-    profits, margins, ages, freshness, complete_flags, scores, bands, all_notes = [], [], [], [], [], [], [], []
+    duplicate_key = result["product"].astype(str).str.casefold().str.replace(r"\s+", " ", regex=True).str.strip()
+    duplicate_flags = duplicate_key.duplicated(keep=False)
+
+    profits, margins, ages, freshness, duplicates, complete_flags, scores, bands, all_notes = [], [], [], [], [], [], [], [], []
     today = pd.Timestamp.now(tz="UTC").normalize()
-    for _, row in result.iterrows():
+    for position, (_, row) in enumerate(result.iterrows()):
         issues = []
+        is_duplicate = bool(duplicate_flags.iloc[position])
+        if is_duplicate:
+            issues.append("Duplicate product name in this import; consolidate or distinguish variants before scoring")
         required = ["selling_price", "supplier_cost", "delivery_cost",
                     "marketplace_fees", "other_unit_costs"]
         for col in required:
@@ -134,6 +140,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         margins.append(round(margin, 1) if margin is not None else pd.NA)
         ages.append(age if age is not None else pd.NA)
         freshness.append(freshness_label)
+        duplicates.append(is_duplicate)
         complete_flags.append(complete)
         scores.append(score if score is not None else pd.NA)
         bands.append(band)
@@ -143,6 +150,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     result["estimated_margin_percent"] = margins
     result["evidence_age_days"] = ages
     result["evidence_freshness"] = freshness
+    result["duplicate_candidate"] = duplicates
     result["evidence_complete"] = complete_flags
     result["triage_score"] = scores
     result["triage_band"] = bands
