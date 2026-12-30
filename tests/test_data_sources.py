@@ -3,7 +3,12 @@ import unittest
 
 import pandas as pd
 
-from data_sources import STANDARD_COLUMNS, combine_product_data, import_products_csv
+from unittest.mock import Mock, patch
+
+from data_sources import (
+    STANDARD_COLUMNS, combine_product_data, get_open_food_facts_product,
+    import_products_csv, search_open_food_facts,
+)
 
 
 class DataSourceTests(unittest.TestCase):
@@ -33,6 +38,39 @@ class DataSourceTests(unittest.TestCase):
         result = combine_product_data(first, second)
         self.assertEqual(len(result), 1)
         self.assertEqual(list(result.columns), STANDARD_COLUMNS)
+
+
+    def test_blank_search_term_is_rejected(self):
+        with self.assertRaises(ValueError):
+            search_open_food_facts("   ")
+
+    @patch("data_sources.requests.get")
+    def test_search_normalises_catalogue_record(self, mocked_get):
+        response = Mock()
+        response.json.return_value = {
+            "products": [{
+                "code": "12345", "product_name": "Example oats",
+                "brands": "Example Brand", "categories": "Breakfast foods",
+                "quantity": "500 g",
+            }]
+        }
+        mocked_get.return_value = response
+
+        result = search_open_food_facts("oats", 20)
+
+        self.assertEqual(result.loc[0, "product_name"], "Example oats")
+        self.assertEqual(result.loc[0, "barcode"], "12345")
+        self.assertIn("/product/12345", result.loc[0, "source_url"])
+        response.raise_for_status.assert_called_once()
+
+    @patch("data_sources.requests.get")
+    def test_barcode_lookup_returns_none_for_missing_product(self, mocked_get):
+        response = Mock()
+        response.json.return_value = {"status": 0}
+        mocked_get.return_value = response
+
+        self.assertIsNone(get_open_food_facts_product("123456"))
+        response.raise_for_status.assert_called_once()
 
     def test_combine_returns_standard_empty_schema(self):
         result = combine_product_data(pd.DataFrame())
