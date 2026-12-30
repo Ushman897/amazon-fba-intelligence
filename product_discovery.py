@@ -175,3 +175,38 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     result["signal_source_coverage"] = source_coverage
     result["review_notes"] = all_notes
     return result[output_columns].reset_index(drop=True)
+
+def summarise_product_discovery(candidates: pd.DataFrame) -> dict:
+    """Summarise evidence quality and blockers without ranking products."""
+    if candidates is None or candidates.empty:
+        return {
+            "total_candidates": 0,
+            "assessable_candidates": 0,
+            "blocked_candidates": 0,
+            "freshness_counts": {},
+            "source_coverage_counts": {},
+            "issue_counts": {},
+        }
+
+    complete = candidates.get("evidence_complete", pd.Series(False, index=candidates.index)).fillna(False).astype(bool)
+    freshness = candidates.get("evidence_freshness", pd.Series("Unknown", index=candidates.index)).fillna("Unknown")
+    coverage = candidates.get("valid_signal_source_count", pd.Series(0, index=candidates.index)).fillna(0)
+    issue_counts = {}
+    notes = candidates.get("review_notes", pd.Series("", index=candidates.index)).fillna("").astype(str)
+    for note in notes[~complete]:
+        for issue in note.split("; "):
+            issue = issue.strip()
+            if issue:
+                issue_counts[issue] = issue_counts.get(issue, 0) + 1
+
+    return {
+        "total_candidates": int(len(candidates)),
+        "assessable_candidates": int(complete.sum()),
+        "blocked_candidates": int((~complete).sum()),
+        "freshness_counts": {str(k): int(v) for k, v in freshness.value_counts(dropna=False).items()},
+        "source_coverage_counts": {
+            f"{int(k)}/3 valid signal URLs": int(v)
+            for k, v in coverage.value_counts(dropna=False).sort_index().items()
+        },
+        "issue_counts": dict(sorted(issue_counts.items(), key=lambda item: (-item[1], item[0]))),
+    }
