@@ -51,7 +51,10 @@ def analyse_evidence(frame: pd.DataFrame) -> pd.DataFrame:
             "observed_date", "age_days", "evidence_status"
         ])
 
-    lookup = {str(column).strip().lower(): column for column in frame.columns}
+    lookup = {
+        str(column).strip().lower().replace(" ", "_").replace("-", "_"): column
+        for column in frame.columns
+    }
     result = pd.DataFrame(index=frame.index)
 
     for target, names in ALIASES.items():
