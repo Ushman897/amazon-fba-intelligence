@@ -8,7 +8,7 @@ The intended workflow is to discover products with independently evidenced deman
 
 ## Current features
 
-- **Dropshipping candidate analysis:** imports candidate CSVs and calculates unit profit, margin and break-even selling price from supplied inputs.
+- **Dropshipping candidate analysis:** imports candidate CSVs and calculates unit profit, margin and break-even selling price from supplied inputs. Evidence links are checked for basic HTTP/HTTPS URL format, but are never opened or verified automatically.
 - **Dropshipping profit calculator:** separates supplier product cost, supplier delivery/fulfilment, marketplace fees, returns/refund allowance and other per-order costs.
 - **Evidence Register:** records observations with source URLs and dates, flags missing or malformed provenance, and summarises evidence coverage.
 - **Search-interest trends:** accepts original Google Trends Interest over time CSV exports or the app's normalised template, then reports changes in relative search interest. It does not convert search interest into Amazon demand or sales.
