@@ -26,8 +26,11 @@ jobs:
 
       - name: Check Python syntax
         run: |
-          python -m py_compile app.py research_engine.py data_sources.py
+          python -m py_compile app.py research_engine.py data_sources.py candidate_analysis.py
 
       - name: Check imports
         run: |
-          python -c "import streamlit, pandas, plotly, requests; import data_sources, research_engine; print('All imports successful')"
+          python -c "import streamlit, pandas, plotly, requests; import data_sources, research_engine, candidate_analysis; print('All imports successful')"
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
