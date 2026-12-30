@@ -43,7 +43,10 @@ def supplier_template() -> pd.DataFrame:
 def _valid_http_url(value: object) -> bool:
     try:
         parsed = urlparse(str(value).strip())
-        return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            return False
+        _ = parsed.port
+        return True
     except Exception:
         return False
 
@@ -154,8 +157,10 @@ def match_supplier_offers_to_candidates(
     """
     columns = [
         "product", "selling_price", "marketplace_fees", "other_unit_costs",
-        "supplier_name", "wholesale_price", "shipping_cost",
-        "landed_supplier_cost", "estimated_unit_profit",
+        "supplier_name", "product_url", "destination", "wholesale_price", "shipping_cost",
+        "landed_supplier_cost", "estimated_dispatch_days", "stock_status",
+        "blind_shipping_confirmed", "dropshipping_terms", "returns_policy_url",
+        "supplier_source_url", "supplier_evidence_freshness", "estimated_unit_profit",
         "supplier_review_status", "supplier_review_notes",
     ]
     if candidates is None or candidates.empty or offers is None or offers.empty:
@@ -209,9 +214,18 @@ def match_supplier_offers_to_candidates(
     result["marketplace_fees"] = candidate_number("marketplace_fees")
     result["other_unit_costs"] = candidate_number("other_unit_costs")
     result["supplier_name"] = pairs["supplier_name"]
+    result["product_url"] = pairs["product_url"]
+    result["destination"] = pairs["destination"]
     result["wholesale_price"] = pairs["wholesale_price"]
     result["shipping_cost"] = pairs["shipping_cost"]
     result["landed_supplier_cost"] = pairs["landed_supplier_cost"]
+    result["estimated_dispatch_days"] = pairs["estimated_dispatch_days"]
+    result["stock_status"] = pairs["stock_status"]
+    result["blind_shipping_confirmed"] = pairs["blind_shipping_confirmed"]
+    result["dropshipping_terms"] = pairs["dropshipping_terms"]
+    result["returns_policy_url"] = pairs["returns_policy_url"]
+    result["supplier_source_url"] = pairs["source_url"]
+    result["supplier_evidence_freshness"] = pairs["evidence_freshness"]
     result["supplier_review_status"] = pairs["review_status"]
     result["supplier_review_notes"] = pairs["review_notes"]
 
