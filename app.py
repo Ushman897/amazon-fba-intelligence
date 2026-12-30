@@ -7,7 +7,7 @@ from trend_analysis import analyse_trends, trends_template, attach_trend_signals
 from data_sources import import_products_csv
 from candidate_analysis import analyse_candidates, candidate_template
 from evidence_register import analyse_evidence, evidence_template, summarise_evidence
-from supplier_analysis import analyse_supplier_offers, match_supplier_offers_to_candidates, supplier_template
+from supplier_analysis import add_supplier_comparison_context, analyse_supplier_offers, match_supplier_offers_to_candidates, supplier_template
 
 
 
@@ -507,15 +507,21 @@ elif page == "Supplier Offer Review":
                 if candidate_match_file is not None:
                     try:
                         candidate_rows = pd.read_csv(candidate_match_file)
-                        matched = match_supplier_offers_to_candidates(candidate_rows, supplier_frame)
+                        matched = add_supplier_comparison_context(match_supplier_offers_to_candidates(candidate_rows, supplier_frame))
                         if matched.empty:
                             st.info("No exact product-name matches were found.")
                         else:
                             st.dataframe(matched, use_container_width=True, hide_index=True)
                             st.caption(
+                                "Cost comparison is limited to offers that pass basic completeness checks. "
+                                "Ties are shown equally; incomplete offers are not compared. The lowest "
+                                "supplied landed cost is not automatically the best supplier."
+                            )
+                            st.caption(
                                 "Estimated unit profit uses the candidate's supplied selling price, "
                                 "marketplace fees and other costs plus each supplier's stated product "
-                                "and delivery costs. It is not a verified profit figure."
+                                "and delivery costs. It is not a verified profit figure. A ready status "
+                                "still requires independent manual verification."
                             )
                             st.download_button(
                                 "Download matched supplier economics",
