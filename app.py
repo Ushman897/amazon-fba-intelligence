@@ -6,6 +6,13 @@ from research_engine import generate_sample_products
 from data_sources import search_open_food_facts, import_products_csv
 from candidate_analysis import analyse_candidates, candidate_template
 
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def cached_open_food_facts_search(search_term: str, result_limit: int) -> pd.DataFrame:
+    """Cache public catalogue searches to avoid unnecessary repeat requests."""
+    return search_open_food_facts(search_term, result_limit)
+
+
 st.set_page_config(
     page_title="Amazon FBA Intelligence",
     page_icon="📦",
@@ -163,6 +170,7 @@ elif page == "Data Sources":
     )
 
     st.subheader("Search Open Food Facts")
+    st.caption("Search results are cached for up to one hour to reduce repeat requests.")
     search_term = st.text_input(
         "Food product search",
         placeholder="e.g. oat biscuits, tomato soup, sparkling water"
@@ -175,7 +183,7 @@ elif page == "Data Sources":
         else:
             with st.spinner("Searching the public catalogue..."):
                 try:
-                    results = search_open_food_facts(search_term, result_limit)
+                    results = cached_open_food_facts_search(search_term.strip(), result_limit)
                     st.session_state["off_results"] = results
                     st.session_state["off_search_term"] = search_term
                 except Exception as exc:
