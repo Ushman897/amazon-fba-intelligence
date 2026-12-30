@@ -44,7 +44,7 @@ def analyse_candidates(frame: pd.DataFrame) -> pd.DataFrame:
             lambda value: pd.notna(value) and not math.isfinite(float(value))
         )
         result[column] = converted.where(converted.map(
-            lambda value: pd.isna(value) or __import__("math").isfinite(float(value))
+            lambda value: pd.isna(value) or math.isfinite(float(value))
         ))
 
     required_cost_columns = ["selling_price", "product_cost", "amazon_fees", "other_unit_costs"]
@@ -79,6 +79,21 @@ def analyse_candidates(frame: pd.DataFrame) -> pd.DataFrame:
     result["margin_percent"] = (
         result["unit_profit"] / result["selling_price"].where(result["selling_price"] > 0) * 100
     )
+    # Deterministic stress scenarios, not forecasts. Each scenario changes
+    # only the named inputs and is calculated only from valid base economics.
+    valid_economics = result["inputs_complete"]
+    result["unit_profit_price_down_5pct"] = (
+        result["selling_price"] * 0.95 - result["product_cost"]
+        - result["amazon_fees"] - result["other_unit_costs"]
+    ).where(valid_economics)
+    result["unit_profit_supplier_cost_up_10pct"] = (
+        result["selling_price"] - result["product_cost"] * 1.10
+        - result["amazon_fees"] - result["other_unit_costs"]
+    ).where(valid_economics)
+    result["unit_profit_combined_downside"] = (
+        result["selling_price"] * 0.95 - result["product_cost"] * 1.10
+        - result["amazon_fees"] - result["other_unit_costs"]
+    ).where(valid_economics)
     result["monthly_profit_estimate"] = (
         result["unit_profit"] * result["monthly_units"]
     ).where(monthly_units_valid)
