@@ -202,5 +202,28 @@ class ProductDiscoveryTests(unittest.TestCase):
         self.assertTrue(result["triage_score"].isna().all())
         self.assertTrue(result["review_notes"].str.contains("Duplicate product name").all())
 
+    def test_review_status_explains_duplicate_stale_and_ready_candidates(self):
+        base = {
+            "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
+            "marketplace_fees": 4, "other_unit_costs": 1,
+            "monthly_sales_estimate": 100, "competitor_count": 10,
+            "source_url": "https://example.com/research",
+            "price_source_url": "https://example.com/price",
+            "demand_source_url": "https://example.com/demand",
+            "competition_source_url": "https://example.com/competition",
+            "observed_at": "2026-12-29",
+        }
+        frame = pd.DataFrame([
+            {"product": "Ready item", **base},
+            {"product": "Duplicate item", **base},
+            {"product": " duplicate   item ", **base},
+            {"product": "Stale item", **{**base, "observed_at": "2026-10-01"}},
+        ])
+        result = analyse_discovery(frame)
+        self.assertEqual(result.loc[0, "review_status"], "Ready for manual verification")
+        self.assertTrue((result.loc[1:2, "review_status"] == "Blocked - duplicate product name").all())
+        self.assertEqual(result.loc[3, "review_status"], "Blocked - refresh stale evidence")
+
+
 if __name__ == "__main__":
     unittest.main()
