@@ -18,7 +18,7 @@ ALIASES = {
     "amazon_fees": ["amazon_fees", "estimated_fees", "fees", "amazon fees"],
     "other_unit_costs": ["other_unit_costs", "other_unit_cost", "other costs", "other unit costs", "shipping"],
     "monthly_units": ["monthly_units", "monthly_sales", "units_per_month", "monthly sales"],
-    "evidence_url": ["evidence_url", "source_url", "url", "source"],
+    "evidence_url": ["evidence_url", "evidence url", "source_url", "source url", "url", "source"],
 }
 
 
