@@ -113,7 +113,7 @@ if page == "Dashboard":
 # -----------------------------
 
 elif page == "Dropshipping Research":
-    st.title("Dropshipping Dropshipping Research")
+    st.title("Dropshipping Product Research")
     st.caption("Demonstration-only sample products. No live marketplace demand, sales or supplier pricing is connected.")
     st.warning(
         "The current sample rankings are fictional. Do not use them to choose products, "
@@ -309,7 +309,7 @@ elif page == "Candidate Analysis":
                 )
 
                 display_columns = [
-                    "product", "selling_price", "supplier_cost", "amazon_fees",
+                    "product", "selling_price", "product_cost", "amazon_fees",
                     "other_unit_costs", "unit_profit", "margin_percent",
                     "monthly_units", "monthly_profit_estimate",
                     "break_even_selling_price", "validation_notes", "evidence_status", "evidence_url",
@@ -477,4 +477,4 @@ elif page == "Supplier Fulfilment Monitor":
         st.info("Enter a daily sales estimate above zero.")
 
 st.divider()
-st.caption("Amazon Dropshipping Intelligence | Research and simulation platform")
+st.caption("Amazon Dropshipping Intelligence | Research and workflow platform")
