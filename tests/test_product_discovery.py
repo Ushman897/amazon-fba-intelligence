@@ -57,6 +57,27 @@ class ProductDiscoveryTests(unittest.TestCase):
         self.assertEqual(result["estimated_unit_profit"], -2)
         self.assertEqual(result["triage_band"], "Unprofitable on supplied inputs")
 
+    def test_infinite_numeric_observations_are_rejected(self):
+        frame = pd.DataFrame([{
+            "product": "Invalid infinity",
+            "selling_price": 25,
+            "supplier_cost": 8,
+            "delivery_cost": 2,
+            "marketplace_fees": 4,
+            "other_unit_costs": 1,
+            "monthly_sales_estimate": float("inf"),
+            "competitor_count": 10,
+            "source_url": "https://example.com/research",
+            "price_source_url": "https://example.com/price",
+            "demand_source_url": "https://example.com/demand",
+            "competition_source_url": "https://example.com/competition",
+            "observed_at": "2026-12-29",
+        }])
+        result = analyse_discovery(frame).iloc[0]
+        self.assertFalse(result["evidence_complete"])
+        self.assertTrue(pd.isna(result["triage_score"]))
+        self.assertIn("monthly demand estimate", result["review_notes"])
+
     def test_missing_signal_specific_sources_withholds_score(self):
         frame = pd.DataFrame([{
             "product": "Source gaps",
