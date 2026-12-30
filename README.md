@@ -1,24 +1,36 @@
-# Amazon FBA Intelligence
+# Amazon Dropshipping Intelligence
 
-A research and unit-economics workspace for learning how to assess product candidates.
+A research and workflow workspace for evaluating supplier-direct Amazon dropshipping opportunities. The project is being pivoted away from FBA inventory planning.
+
+## Direction
+
+The intended workflow is to discover products with independently evidenced demand, compare competition and prices, assess compliant supplier options, calculate per-order economics, and eventually automate permitted monitoring and fulfilment tasks.
 
 ## Current features
 
-- **Candidate Analysis:** imports a CSV of candidate products and calculates unit profit, margin, break-even selling price and optional monthly profit estimates from supplied inputs.
-- **Evidence Register:** records product observations with source URLs and observation dates, then flags missing or malformed provenance.
-- **Evidence coverage:** optionally links an evidence-register CSV to candidate products by product name and summarises observation counts, metric coverage and latest observation date.
-- **Data Sources:** searches the community-contributed Open Food Facts catalogue and imports product CSV files.
-- **Profit Calculator and Inventory Simulator:** simplified educational calculations using user-supplied assumptions.
+- **Dropshipping candidate analysis:** imports candidate CSVs and calculates unit profit, margin and break-even selling price from supplied inputs.
+- **Dropshipping profit calculator:** separates supplier product cost, supplier delivery/fulfilment, marketplace fees, returns/refund allowance and other per-order costs.
+- **Evidence Register:** records observations with source URLs and dates, flags missing or malformed provenance, and summarises evidence coverage.
+- **Supplier/product CSV import:** standardises user-provided catalogue records.
+- **Demonstration dashboard:** clearly labelled sample figures only.
 
-## Important data limitations
+## Automation roadmap
 
-This project does not currently connect to Amazon marketplace sales data. Sample dashboard and product-research values are illustrative, not real sales, demand, competition or fee measurements. Open Food Facts is a food catalogue, not an Amazon marketplace data source.
+1. Supplier feed ingestion and scheduled stock/price checks using authorised supplier APIs or feeds.
+2. Marketplace research integrations using authorised data providers or Amazon-approved APIs.
+3. Alerts for supplier price changes, stock changes, listing changes and margin deterioration.
+4. Order and tracking synchronisation through permitted supplier and marketplace integrations.
+5. Human approval gates for listing changes, customer-impacting actions, purchases and order placement until integrations, permissions and policy compliance are verified.
 
-Evidence completeness is not evidence verification. The app does not authenticate source publishers or prove that a recorded claim is accurate. Candidate calculations are only as reliable as the supplied inputs.
+No supplier, Amazon seller, payment or order-processing account is connected. The app does not currently place orders, publish listings, change prices or fulfil customer orders. Do not enter credentials into CSV files or the app.
+
+## Important compliance and data limitations
+
+Amazon dropshipping requires the seller to remain the seller of record and comply with Amazon's dropshipping policy, including packaging, invoices and returns requirements. Retailer-to-customer forwarding that identifies another seller is not a compliant shortcut. Any real business account, contracts, tax obligations and customer-facing operations must be handled by an eligible adult who genuinely owns and operates the business.
+
+This project does not currently connect to live Amazon marketplace sales data or supplier APIs. Sample dashboard values are illustrative, not real sales, demand, competition, fees or supplier quotes. Imported values are not independently verified. Evidence completeness is not evidence verification.
 
 ## Run locally
-
-Install dependencies and start Streamlit:
 
 ```bash
 pip install -r requirements.txt
@@ -31,4 +43,4 @@ streamlit run app.py
 python -m unittest discover -s tests -v
 ```
 
-The GitHub Actions workflow runs syntax checks, import checks and unit tests on pushes to `main` and pull requests.
+GitHub Actions runs syntax checks, import checks and unit tests on pushes to `main` and pull requests.
