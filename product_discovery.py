@@ -32,7 +32,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     """Calculate economics and evidence completeness without inventing inputs."""
     output_columns = COLUMNS + [
         "estimated_unit_profit", "estimated_margin_percent",
-        "evidence_age_days", "evidence_complete", "triage_score",
+        "evidence_age_days", "evidence_freshness", "evidence_complete", "triage_score",
         "triage_band", "review_notes",
     ]
     if frame is None or frame.empty:
@@ -42,7 +42,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     result = pd.DataFrame(index=frame.index)
     aliases = {
         "product": ["product", "product_name", "name"],
-        "trend_keyword": ["trend_keyword", "search_keyword", "trend term"],
+        "trend_keyword": ["trend_keyword", "search_keyword", "trend_term"],
         "selling_price": ["selling_price", "amazon_price", "marketplace_price"],
         "supplier_cost": ["supplier_cost", "wholesale_price", "product_cost"],
         "delivery_cost": ["delivery_cost", "shipping_cost", "supplier_delivery"],
@@ -79,7 +79,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     result["observed_at"] = result["observed_at"].fillna("").astype(str).str.strip()
     result["notes"] = result["notes"].fillna("").astype(str).str.strip()
 
-    profits, margins, ages, complete_flags, scores, bands, all_notes = [], [], [], [], [], [], []
+    profits, margins, ages, freshness, complete_flags, scores, bands, all_notes = [], [], [], [], [], [], [], []
     today = pd.Timestamp.now(tz="UTC").normalize()
     for _, row in result.iterrows():
         issues = []
@@ -113,6 +113,9 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         profit = (row["selling_price"] - sum(row[c] for c in required[1:])) if valid_costs and valid_price else None
         margin = (profit / row["selling_price"] * 100) if profit is not None else None
 
+        freshness_label = "Unknown" if age is None or age < 0 else "Fresh (0–7 days)" if age <= 7 else "Ageing (8–30 days)" if age <= 30 else "Stale (over 30 days)"
+        if age is not None and age > 30:
+            issues.append("Evidence is over 30 days old; refresh before relying on it")
         complete = not issues
         # Conservative, explainable triage: profit (max 40), freshness (max 25),
         # observed demand (max 20), and competition (max 15). No sales claim is inferred.
@@ -130,6 +133,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         profits.append(round(profit, 2) if profit is not None else pd.NA)
         margins.append(round(margin, 1) if margin is not None else pd.NA)
         ages.append(age if age is not None else pd.NA)
+        freshness.append(freshness_label)
         complete_flags.append(complete)
         scores.append(score if score is not None else pd.NA)
         bands.append(band)
@@ -138,6 +142,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     result["estimated_unit_profit"] = profits
     result["estimated_margin_percent"] = margins
     result["evidence_age_days"] = ages
+    result["evidence_freshness"] = freshness
     result["evidence_complete"] = complete_flags
     result["triage_score"] = scores
     result["triage_band"] = bands
