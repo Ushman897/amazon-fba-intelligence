@@ -43,6 +43,17 @@ class AutomationReportTests(unittest.TestCase):
         }])
         self.assertEqual(report["status"], "needs_attention")
 
+    def test_unreadable_file_needs_attention(self):
+        report = build_report([{
+            "readable": False, "data_rows": 0, "schema_type": "unreadable",
+            "missing_required_columns": [],
+        }])
+        self.assertEqual(report["status"], "needs_attention")
+
+    def test_no_files_waits_for_research_data(self):
+        report = build_report([])
+        self.assertEqual(report["status"], "waiting_for_research_data")
+
     def test_valid_nonempty_template_is_ready_for_review(self):
         report = build_report([{
             "readable": True, "data_rows": 3, "schema_type": "product_discovery",
