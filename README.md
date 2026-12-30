@@ -45,4 +45,4 @@ streamlit run app.py
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs syntax checks, import checks and unit tests on pushes to `main` and pull requests.
+GitHub Actions runs syntax checks, import checks and unit tests on pushes to `main` and pull requests. A separate scheduled workflow runs the test suite daily at 06:15 UTC and creates a research-health report as a 30-day workflow artifact. You can also start it manually from the Actions tab. The report inventories CSV files placed in `data/inbox`; it does not fetch live Amazon or supplier data, and it does not claim that supplied observations are verified.
