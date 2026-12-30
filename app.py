@@ -158,8 +158,10 @@ elif page == "Product Discovery":
                 )
                 st.caption("Evidence freshness: 0–7 days = fresh; 8–30 days = ageing; over 30 days = stale. Stale observations are excluded from the triage score until refreshed.")
                 st.caption(
-                    "Triage score is a prioritisation heuristic using supplied margin, evidence freshness, "
-                    "observed demand and competitor count. It is not a sales forecast or proof of viability."
+                    "Triage score is a prioritisation heuristic. The result table exposes its four components: "
+                    "profit (0–40), freshness (0–25), supplied demand (0–20) and competition (0–15). "
+                    "Component values are withheld whenever required evidence or inputs are incomplete. "
+                    "The score is not a sales forecast or proof of viability."
                 )
         except Exception as exc:
             st.error(f"Could not analyse these product observations: {exc}")
