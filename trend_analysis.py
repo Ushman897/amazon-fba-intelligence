@@ -68,3 +68,46 @@ def analyse_trends(frame: pd.DataFrame) -> pd.DataFrame:
             "direction": direction, "source_url": urls[-1] if urls else "",
             "review_notes": "Relative Google search interest only; not Amazon searches, sales volume, or a demand forecast."})
     return pd.DataFrame(output, columns=columns)
+
+
+def attach_trend_signals(candidates: pd.DataFrame, trend_summary: pd.DataFrame) -> pd.DataFrame:
+    """Attach trend summaries by exact normalised keyword; never changes candidate scores."""
+    output = candidates.copy()
+    added = {
+        "trend_direction": "No exact keyword match",
+        "trend_change_points": pd.NA,
+        "trend_latest_interest": pd.NA,
+        "trend_observations": pd.NA,
+        "trend_region": "",
+        "trend_review_notes": "No matching search-interest keyword supplied.",
+    }
+    for column, default in added.items():
+        output[column] = default
+    if output.empty or trend_summary is None or trend_summary.empty:
+        return output
+
+    def normalise(value: object) -> str:
+        return "".join(character for character in str(value).casefold() if character.isalnum())
+
+    # A dedicated trend_keyword is preferred; product name is a fallback.
+    keys = output["trend_keyword"] if "trend_keyword" in output.columns else output.get("product", pd.Series("", index=output.index))
+    lookup = {}
+    for _, row in trend_summary.iterrows():
+        key = normalise(row.get("keyword", ""))
+        if key and key not in lookup:
+            lookup[key] = row
+
+    for index, value in keys.items():
+        summary = lookup.get(normalise(value))
+        if summary is None:
+            continue
+        output.at[index, "trend_direction"] = summary.get("direction", "Unknown")
+        output.at[index, "trend_change_points"] = summary.get("change_points", pd.NA)
+        output.at[index, "trend_latest_interest"] = summary.get("latest_interest", pd.NA)
+        output.at[index, "trend_observations"] = summary.get("observations", pd.NA)
+        output.at[index, "trend_region"] = summary.get("region", "")
+        output.at[index, "trend_review_notes"] = (
+            "Google search-interest context only; not Amazon demand or sales evidence. "
+            "Trend signals do not alter the product triage score."
+        )
+    return output
