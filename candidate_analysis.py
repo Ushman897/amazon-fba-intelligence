@@ -39,23 +39,22 @@ def analyse_candidates(frame: pd.DataFrame) -> pd.DataFrame:
     for column in numeric:
         result[column] = pd.to_numeric(result[column], errors="coerce")
 
-    for column in ["amazon_fees", "other_unit_costs"]:
-        result[column] = result[column].fillna(0)
+    required_cost_columns = ["selling_price", "product_cost", "amazon_fees", "other_unit_costs"]
+    result["inputs_complete"] = result[required_cost_columns].notna().all(axis=1)
 
+    # Missing fees/costs must not silently become zero: retain missingness in
+    # the calculations and only calculate profit when every required input exists.
     result["unit_profit"] = (
         result["selling_price"] - result["product_cost"]
         - result["amazon_fees"] - result["other_unit_costs"]
-    )
+    ).where(result["inputs_complete"])
     result["margin_percent"] = (
         result["unit_profit"] / result["selling_price"].where(result["selling_price"] > 0) * 100
     )
     result["monthly_profit_estimate"] = result["unit_profit"] * result["monthly_units"]
     result["break_even_selling_price"] = (
         result["product_cost"] + result["amazon_fees"] + result["other_unit_costs"]
-    )
-    result["inputs_complete"] = result[
-        ["selling_price", "product_cost", "amazon_fees", "other_unit_costs"]
-    ].notna().all(axis=1)
+    ).where(result["inputs_complete"])
     result["evidence_url"] = result["evidence_url"].fillna("").astype(str).str.strip()
     result["evidence_status"] = result["evidence_url"].map(
         lambda value: "Source supplied — verify independently" if value else "No source link supplied"
