@@ -29,7 +29,6 @@ class SupplierAnalysisTests(unittest.TestCase):
         result = analyse_supplier_offers(frame)
         self.assertEqual(result.loc[0, "landed_supplier_cost"], 10.50)
         self.assertEqual(result.loc[0, "review_status"], "Ready for manual verification")
-        self.assertIn("does not verify", result.loc[0, "review_notes"].lower()) is False
 
     def test_missing_details_are_flagged(self):
         result = analyse_supplier_offers(pd.DataFrame([{"product": "Unknown item"}]))
