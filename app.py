@@ -4,6 +4,7 @@ import plotly.express as px
 
 from research_engine import generate_sample_products
 from data_sources import search_open_food_facts, import_products_csv
+from candidate_analysis import analyse_candidates, candidate_template
 
 st.set_page_config(
     page_title="Amazon FBA Intelligence",
@@ -68,6 +69,7 @@ page = st.sidebar.radio(
         "Dashboard",
         "Product Research",
         "Data Sources",
+        "Candidate Analysis",
         "Profit Calculator",
         "Inventory Simulator"
     ]
@@ -210,6 +212,91 @@ elif page == "Data Sources":
             )
         except Exception as exc:
             st.error(f"Could not import this CSV: {exc}")
+
+# -----------------------------
+# CANDIDATE ANALYSIS
+# -----------------------------
+
+elif page == "Candidate Analysis":
+    st.title("Product Candidate Analysis")
+    st.caption("Compare unit economics using figures and evidence that you supply.")
+
+    st.info(
+        "This tool calculates from your inputs; it does not verify Amazon demand, "
+        "sales, competition, supplier claims or fee estimates. Missing inputs stay "
+        "visible rather than being invented."
+    )
+
+    template = candidate_template()
+    st.download_button(
+        "Download CSV template",
+        data=template.to_csv(index=False).encode("utf-8"),
+        file_name="product_candidate_template.csv",
+        mime="text/csv",
+    )
+
+    uploaded_candidates = st.file_uploader(
+        "Upload candidate products CSV",
+        type=["csv"],
+        key="candidate_csv",
+        help="Use the template columns. Include an evidence URL for each figure where possible.",
+    )
+
+    if uploaded_candidates is not None:
+        try:
+            candidate_frame = pd.read_csv(uploaded_candidates)
+            analysed = analyse_candidates(candidate_frame)
+            if analysed.empty:
+                st.warning("No product candidates were found in this file.")
+            else:
+                complete_count = int(analysed["inputs_complete"].sum())
+                st.metric("Candidates with core cost inputs", f"{complete_count}/{len(analysed)}")
+                st.caption(
+                    "Unit profit = selling price − product cost − Amazon fees − other unit costs. "
+                    "Monthly profit is shown only where a monthly unit estimate was supplied."
+                )
+
+                display_columns = [
+                    "product", "selling_price", "product_cost", "amazon_fees",
+                    "other_unit_costs", "unit_profit", "margin_percent",
+                    "monthly_units", "monthly_profit_estimate",
+                    "break_even_selling_price", "evidence_status", "evidence_url",
+                ]
+                display = analysed[display_columns].copy()
+                display.columns = [
+                    "Product", "Selling Price (£)", "Product Cost (£)",
+                    "Amazon Fees (£)", "Other Unit Costs (£)", "Unit Profit (£)",
+                    "Margin (%)", "Monthly Units (estimate)",
+                    "Monthly Profit (estimate, £)", "Break-even Price (£)",
+                    "Evidence Status", "Evidence URL",
+                ]
+                st.dataframe(display, use_container_width=True, hide_index=True)
+
+                st.download_button(
+                    "Download analysed candidates",
+                    data=analysed.to_csv(index=False).encode("utf-8"),
+                    file_name="analysed_product_candidates.csv",
+                    mime="text/csv",
+                )
+
+                incomplete = analysed[~analysed["inputs_complete"]]
+                if not incomplete.empty:
+                    st.warning(
+                        f"{len(incomplete)} candidate(s) are missing a selling price "
+                        "or product cost. Their unit profit cannot be treated as complete."
+                    )
+
+                chart_data = analysed[analysed["unit_profit"].notna()]
+                if not chart_data.empty:
+                    chart = px.bar(
+                        chart_data,
+                        x="product",
+                        y="unit_profit",
+                        title="Calculated unit profit from supplied inputs (£)",
+                    )
+                    st.plotly_chart(chart, use_container_width=True)
+        except Exception as exc:
+            st.error(f"Could not analyse this CSV: {exc}")
 
 # -----------------------------
 # PROFIT CALCULATOR
