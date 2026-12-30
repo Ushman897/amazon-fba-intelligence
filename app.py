@@ -100,7 +100,7 @@ elif page == "Product Discovery":
             if candidates.empty:
                 st.warning("No named product candidates were found.")
             else:
-                st.metric("Candidates with complete inputs", f"{int(candidates['evidence_complete'].sum())}/{len(candidates)}")
+                st.metric("Candidates with complete, current inputs", f"{int(candidates['evidence_complete'].sum())}/{len(candidates)}")
                 st.caption("Optional: add a trend_keyword column to the candidate CSV, then upload a search-interest CSV to attach exact keyword matches.")
                 trend_match_file = st.file_uploader(
                     "Optional: upload search-interest observations CSV",
@@ -128,6 +128,7 @@ elif page == "Product Discovery":
                     file_name="product_discovery_results.csv",
                     mime="text/csv",
                 )
+                st.caption("Evidence freshness: 0–7 days = fresh; 8–30 days = ageing; over 30 days = stale. Stale observations are excluded from the triage score until refreshed.")
                 st.caption(
                     "Triage score is a prioritisation heuristic using supplied margin, evidence freshness, "
                     "observed demand and competitor count. It is not a sales forecast or proof of viability."
