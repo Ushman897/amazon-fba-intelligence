@@ -66,7 +66,7 @@ elif page == "Product Discovery":
     st.caption("Import observations from sources you are authorised to use. No demand or sales data is fetched automatically.")
     st.info(
         "This page does not discover live Amazon trends. It analyses observations you supply, "
-        "keeps missing evidence visible and applies a transparent triage formula. Estimates "
+        "requires separate source links for price, demand and competition, keeps missing evidence visible and applies a transparent triage formula. Estimates "
         "must be checked against their original sources."
     )
     template = discovery_template()
