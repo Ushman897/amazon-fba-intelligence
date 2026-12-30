@@ -37,7 +37,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     output_columns = COLUMNS + [
         "estimated_unit_profit", "estimated_margin_percent",
         "evidence_age_days", "evidence_freshness", "duplicate_candidate", "evidence_complete", "triage_score",
-        "triage_band", "valid_signal_source_count", "signal_source_coverage", "review_notes",
+        "triage_band", "review_status", "valid_signal_source_count", "signal_source_coverage", "review_notes",
     ]
     if frame is None or frame.empty:
         return pd.DataFrame(columns=output_columns)
@@ -87,7 +87,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     duplicate_flags = duplicate_key.duplicated(keep=False)
 
     profits, margins, ages, freshness, duplicates, complete_flags, scores, bands, all_notes = [], [], [], [], [], [], [], [], []
-    source_counts, source_coverage = [], []
+    source_counts, source_coverage, review_statuses = [], [], []
     today = pd.Timestamp.now(tz="UTC").normalize()
     for position, (_, row) in enumerate(result.iterrows()):
         issues = []
@@ -138,6 +138,18 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         if age is not None and age > 30:
             issues.append("Evidence is over 30 days old; refresh before relying on it")
         complete = not issues
+        if complete:
+            review_status = "Ready for manual verification"
+        elif is_duplicate:
+            review_status = "Blocked - duplicate product name"
+        elif age is not None and age > 30:
+            review_status = "Blocked - refresh stale evidence"
+        elif any("evidence URL" in issue or "general evidence URL" in issue for issue in issues):
+            review_status = "Blocked - complete source links"
+        elif any("selling price" in issue or "cost" in issue for issue in issues):
+            review_status = "Blocked - fix price or cost inputs"
+        else:
+            review_status = "Blocked - complete or correct research inputs"
         # Conservative, explainable triage: profit (max 40), freshness (max 25),
         # observed demand (max 20), and competition (max 15). No sales claim is inferred.
         score = None
@@ -162,6 +174,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         all_notes.append("; ".join(issues) if issues else "Inputs complete; independently verify every source and estimate")
         source_counts.append(valid_signal_count)
         source_coverage.append(f"{valid_signal_count}/3 signal sources have valid URL formats")
+        review_statuses.append(review_status)
 
     result["estimated_unit_profit"] = profits
     result["estimated_margin_percent"] = margins
@@ -171,6 +184,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     result["evidence_complete"] = complete_flags
     result["triage_score"] = scores
     result["triage_band"] = bands
+    result["review_status"] = review_statuses
     result["valid_signal_source_count"] = source_counts
     result["signal_source_coverage"] = source_coverage
     result["review_notes"] = all_notes
