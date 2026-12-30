@@ -3,16 +3,10 @@ import pandas as pd
 import plotly.express as px
 
 from research_engine import generate_sample_products
-from data_sources import search_open_food_facts, import_products_csv
+from data_sources import import_products_csv
 from candidate_analysis import analyse_candidates, candidate_template
 from evidence_register import analyse_evidence, evidence_template, summarise_evidence
 from supplier_analysis import analyse_supplier_offers, supplier_template
-
-
-@st.cache_data(ttl=3600, show_spinner=False)
-def cached_open_food_facts_search(search_term: str, result_limit: int) -> pd.DataFrame:
-    """Cache public catalogue searches to avoid unnecessary repeat requests."""
-    return search_open_food_facts(search_term, result_limit)
 
 
 st.set_page_config(
@@ -20,52 +14,6 @@ st.set_page_config(
     page_icon="📦",
     layout="wide"
 )
-
-# -----------------------------
-# SIMULATED BUSINESS DATA
-# -----------------------------
-
-if "products" not in st.session_state:
-    st.session_state.products = pd.DataFrame([
-        {
-            "Product": "Stainless Steel Water Bottle",
-            "Selling Price (£)": 19.99,
-            "Supplier Cost (£)": 5.00,
-            "Marketplace Fees (£)": 4.50,
-            "Estimated Monthly Sales": 120
-        },
-        {
-            "Product": "Desk Organiser",
-            "Selling Price (£)": 24.99,
-            "Supplier Cost (£)": 7.00,
-            "Marketplace Fees (£)": 5.50,
-            "Estimated Monthly Sales": 85
-        },
-        {
-            "Product": "LED Desk Lamp",
-            "Selling Price (£)": 29.99,
-            "Supplier Cost (£)": 11.00,
-            "Marketplace Fees (£)": 6.00,
-            "Estimated Monthly Sales": 60
-        }
-    ])
-
-products = st.session_state.products.copy()
-products["Profit Per Unit (£)"] = (
-    products["Selling Price (£)"] - products["Supplier Cost (£)"]
-    - products["Marketplace Fees (£)"]
-)
-products["Monthly Revenue (£)"] = (
-    products["Selling Price (£)"] * products["Estimated Monthly Sales"]
-)
-products["Monthly Profit (£)"] = (
-    products["Profit Per Unit (£)"] * products["Estimated Monthly Sales"]
-)
-products["Margin (%)"] = (
-    products["Profit Per Unit (£)"] / products["Selling Price (£)"] * 100
-)
-
-research = generate_sample_products()
 
 # -----------------------------
 # NAVIGATION
@@ -91,23 +39,23 @@ st.sidebar.caption("Dropshipping research workspace — no live marketplace or s
 # -----------------------------
 
 if page == "Dashboard":
-    st.title("Business Dashboard")
-    st.caption("Illustrative business metrics based on sample data.")
-
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Monthly Revenue", f"£{products['Monthly Revenue (£)'].sum():,.2f}")
-    c2.metric("Monthly Profit", f"£{products['Monthly Profit (£)'].sum():,.2f}")
-    c3.metric("Estimated Units", f"{products['Estimated Monthly Sales'].sum():,}")
-    c4.metric("Average Margin", f"{products['Margin (%)'].mean():.1f}%")
-
-    st.divider()
-    st.subheader("Monthly profit by sample product")
-    chart = px.bar(
-        products, x="Product", y="Monthly Profit (£)", text_auto=".2f"
+    st.title("Dropshipping Research Workspace")
+    st.caption("A free-first workspace for checking evidence before committing money.")
+    st.info(
+        "No live Amazon demand feed, verified supplier feed or seller account is connected. "
+        "There are currently no verified product opportunities in this workspace."
     )
-    st.plotly_chart(chart, use_container_width=True)
-    st.subheader("Sample product overview")
-    st.dataframe(products, use_container_width=True, hide_index=True)
+    st.subheader("Research workflow")
+    st.markdown(
+        "- **Product evidence:** collect traceable demand, competition and price observations.\n"
+        "- **Supplier offers:** compare costs, delivery, stock statements, fulfilment terms and returns.\n"
+        "- **Unit economics:** calculate profit only from supplied cost and fee assumptions.\n"
+        "- **Validation:** independently verify every supplier and marketplace claim before any real-world decision."
+    )
+    st.warning(
+        "Do not treat demonstration products or illustrative scores on the research page as "
+        "real demand or sales data. This dashboard deliberately shows no invented revenue."
+    )
 
 # -----------------------------
 # PRODUCT RESEARCH
@@ -163,63 +111,23 @@ elif page == "Dropshipping Research":
 # -----------------------------
 
 elif page == "Data Sources":
-    st.title("Supplier & Product Data Imports")
-    st.caption("Import supplier/product data from a CSV supplied by an authorised source.")
-
+    st.title("Product Data Imports")
+    st.caption("Import product catalogue information from a source you are authorised to use.")
     st.info(
-        "Open Food Facts contains community-contributed food-product records. "
-        "It is not an Amazon marketplace feed and does not provide Amazon prices, "
-        "sales volumes, marketplace fees or supplier quotes."
+        "A product catalogue is not proof of Amazon demand, sales volume, supplier availability "
+        "or a valid dropshipping arrangement. Use the Supplier Offer Review page for supplier terms."
     )
-
-    st.subheader("Public catalogue lookup (not supplier data)")
-    st.caption("This legacy food catalogue lookup is not used to estimate Amazon demand or supplier availability.")
-    search_term = st.text_input(
-        "Food product search",
-        placeholder="e.g. oat biscuits, tomato soup, sparkling water"
-    )
-    result_limit = st.selectbox("Maximum results", [10, 20, 30, 50], index=1)
-
-    if st.button("Search catalogue", type="primary"):
-        if not search_term.strip():
-            st.warning("Enter a search term first.")
-        else:
-            with st.spinner("Searching the public catalogue..."):
-                try:
-                    results = cached_open_food_facts_search(search_term.strip(), result_limit)
-                    st.session_state["off_results"] = results
-                    st.session_state["off_search_term"] = search_term
-                except Exception as exc:
-                    st.error(f"Catalogue search failed: {exc}")
-
-    if "off_results" in st.session_state:
-        results = st.session_state["off_results"]
-        st.subheader(f"Results for: {st.session_state.get('off_search_term', '')}")
-        if results.empty:
-            st.warning("No matching records were returned.")
-        else:
-            st.success(f"Retrieved {len(results)} catalogue records.")
-            st.dataframe(results, use_container_width=True, hide_index=True)
-            st.download_button(
-                "Download results as CSV",
-                data=results.to_csv(index=False).encode("utf-8"),
-                file_name="open_food_facts_results.csv",
-                mime="text/csv"
-            )
-
-    st.divider()
-    st.subheader("Import supplier or product dataset")
-    uploaded = st.file_uploader("Upload a CSV file", type=["csv"])
+    uploaded = st.file_uploader("Upload product catalogue CSV", type=["csv"], key="product_catalogue_csv")
     if uploaded is not None:
         try:
             imported = import_products_csv(uploaded)
             st.write(f"Imported {len(imported)} product rows.")
             st.dataframe(imported, use_container_width=True, hide_index=True)
             st.download_button(
-                "Download standardised CSV",
+                "Download standardised product CSV",
                 data=imported.to_csv(index=False).encode("utf-8"),
                 file_name="standardised_products.csv",
-                mime="text/csv"
+                mime="text/csv",
             )
         except Exception as exc:
             st.error(f"Could not import this CSV: {exc}")
