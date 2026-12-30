@@ -23,6 +23,31 @@ class CandidateAnalysisTests(unittest.TestCase):
         self.assertEqual(result["break_even_selling_price"], 11)
         self.assertTrue(result["inputs_complete"])
 
+    def test_sensitivity_scenarios_are_transparent_and_deterministic(self):
+        frame = pd.DataFrame([{
+            "Product": "Scenario item",
+            "Selling Price": 20,
+            "Product Cost": 6,
+            "Amazon Fees": 4,
+            "Other Unit Costs": 1,
+        }])
+        result = analyse_candidates(frame).iloc[0]
+        self.assertEqual(result["unit_profit"], 9)
+        self.assertAlmostEqual(result["unit_profit_price_down_5pct"], 8)
+        self.assertAlmostEqual(result["unit_profit_supplier_cost_up_10pct"], 8.4)
+        self.assertAlmostEqual(result["unit_profit_combined_downside"], 7.4)
+
+    def test_sensitivity_scenarios_are_withheld_for_invalid_inputs(self):
+        frame = pd.DataFrame([{
+            "Product": "Incomplete scenario",
+            "Selling Price": 20,
+            "Product Cost": 6,
+        }])
+        result = analyse_candidates(frame).iloc[0]
+        self.assertTrue(pd.isna(result["unit_profit_price_down_5pct"]))
+        self.assertTrue(pd.isna(result["unit_profit_supplier_cost_up_10pct"]))
+        self.assertTrue(pd.isna(result["unit_profit_combined_downside"]))
+
     def test_missing_core_inputs_are_not_filled_with_fake_values(self):
         frame = pd.DataFrame([{"Product": "Incomplete item", "Selling Price": 12}])
         result = analyse_candidates(frame).iloc[0]
