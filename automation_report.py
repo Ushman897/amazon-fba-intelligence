@@ -90,7 +90,7 @@ def build_report(inspected: list[dict]) -> dict:
         "status": status_label,
         "scope": "Scheduled inventory and basic readability check of user-supplied CSV files.",
         "data_directory": "data/inbox",
-        "csv_files_found": len(files),
+        "csv_files_found": len(inspected),
         "readable_csv_files": readable,
         "structurally_usable_csv_files": usable,
         "total_data_rows": rows,
@@ -106,7 +106,6 @@ def build_report(inspected: list[dict]) -> dict:
             if usable
             else "Add non-empty CSV files matching a research template; no opportunity is inferred from absent or unrecognised data."
         ),
-    }
     }
 
 
