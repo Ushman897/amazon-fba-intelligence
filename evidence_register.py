@@ -48,7 +48,7 @@ def analyse_evidence(frame: pd.DataFrame) -> pd.DataFrame:
     """Standardise evidence rows and flag missing or malformed provenance."""
     if frame is None or frame.empty:
         return pd.DataFrame(columns=EVIDENCE_COLUMNS + [
-            "observed_date", "age_days", "evidence_status"
+            "observed_date", "age_days", "freshness_status", "evidence_status"
         ])
 
     lookup = {
@@ -106,6 +106,13 @@ def analyse_evidence(frame: pd.DataFrame) -> pd.DataFrame:
 
     result["observed_date"] = parsed_dates
     result["age_days"] = ages
+    result["freshness_status"] = [
+        "Unknown" if pd.isna(age) or age < 0
+        else "Fresh (0–7 days)" if age <= 7
+        else "Ageing (8–30 days)" if age <= 30
+        else "Stale (over 30 days)"
+        for age in ages
+    ]
     result["evidence_status"] = statuses
     return result.reset_index(drop=True)
 
@@ -115,7 +122,8 @@ def summarise_evidence(frame: pd.DataFrame) -> pd.DataFrame:
     evidence = analyse_evidence(frame)
     columns = [
         "product", "evidence_records", "complete_records",
-        "records_needing_attention", "distinct_metrics", "latest_observation",
+        "records_needing_attention", "fresh_records", "ageing_records",
+        "stale_records", "unknown_age_records", "distinct_metrics", "latest_observation",
     ]
     if evidence.empty:
         return pd.DataFrame(columns=columns)
@@ -132,6 +140,10 @@ def summarise_evidence(frame: pd.DataFrame) -> pd.DataFrame:
             "evidence_records": len(group),
             "complete_records": int(complete.sum()),
             "records_needing_attention": int((~complete).sum()),
+            "fresh_records": int(group["freshness_status"].eq("Fresh (0–7 days)").sum()),
+            "ageing_records": int(group["freshness_status"].eq("Ageing (8–30 days)").sum()),
+            "stale_records": int(group["freshness_status"].eq("Stale (over 30 days)").sum()),
+            "unknown_age_records": int(group["freshness_status"].eq("Unknown").sum()),
             "distinct_metrics": int(group.loc[group["metric"].ne(""), "metric"].nunique()),
             "latest_observation": (
                 valid_dates.max().date().isoformat() if valid_dates.notna().any() else ""
