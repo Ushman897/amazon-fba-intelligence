@@ -111,8 +111,12 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
             issues.append("Observation date is in the future")
         if pd.isna(row["monthly_sales_estimate"]) or row["monthly_sales_estimate"] < 0:
             issues.append("Missing or invalid monthly demand estimate")
+        elif not float(row["monthly_sales_estimate"]).is_integer():
+            issues.append("Monthly demand estimate must be a whole number of units")
         if pd.isna(row["competitor_count"]) or row["competitor_count"] < 0:
             issues.append("Missing or invalid competitor count")
+        elif not float(row["competitor_count"]).is_integer():
+            issues.append("Competitor count must be a whole number")
 
         valid_costs = all(pd.notna(row[c]) and row[c] >= 0 for c in required)
         valid_price = pd.notna(row["selling_price"]) and row["selling_price"] > 0
