@@ -5,6 +5,7 @@ import plotly.express as px
 from research_engine import generate_sample_products
 from data_sources import search_open_food_facts, import_products_csv
 from candidate_analysis import analyse_candidates, candidate_template
+from evidence_register import analyse_evidence, evidence_template
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -77,6 +78,7 @@ page = st.sidebar.radio(
         "Product Research",
         "Data Sources",
         "Candidate Analysis",
+        "Evidence Register",
         "Profit Calculator",
         "Inventory Simulator"
     ]
@@ -306,6 +308,61 @@ elif page == "Candidate Analysis":
                     st.plotly_chart(chart, use_container_width=True)
         except Exception as exc:
             st.error(f"Could not analyse this CSV: {exc}")
+
+# -----------------------------
+# EVIDENCE REGISTER
+# -----------------------------
+
+elif page == "Evidence Register":
+    st.title("Product Research Evidence Register")
+    st.caption("Keep observations, source links and dates together for later review.")
+
+    st.info(
+        "This register checks whether a record has basic provenance details. "
+        "It does not open links, authenticate sources or verify that a claim is true. "
+        "A source link is not proof of demand or sales."
+    )
+
+    template = evidence_template()
+    st.download_button(
+        "Download evidence CSV template",
+        data=template.to_csv(index=False).encode("utf-8"),
+        file_name="product_evidence_template.csv",
+        mime="text/csv",
+    )
+
+    uploaded_evidence = st.file_uploader(
+        "Upload product evidence CSV",
+        type=["csv"],
+        key="evidence_csv",
+        help="Record one observation per row, with its source URL and date observed.",
+    )
+
+    if uploaded_evidence is not None:
+        try:
+            evidence_frame = pd.read_csv(uploaded_evidence)
+            evidence = analyse_evidence(evidence_frame)
+            if evidence.empty:
+                st.warning("No evidence records were found. Add a product or metric to each row.")
+            else:
+                complete = evidence["evidence_status"].eq(
+                    "Complete — source still needs independent review"
+                )
+                st.metric("Records with basic provenance", f"{int(complete.sum())}/{len(evidence)}")
+                st.dataframe(evidence, use_container_width=True, hide_index=True)
+                st.download_button(
+                    "Download checked evidence register",
+                    data=evidence.to_csv(index=False).encode("utf-8"),
+                    file_name="checked_product_evidence.csv",
+                    mime="text/csv",
+                )
+                if not complete.all():
+                    st.warning(
+                        "Some records need attention. Check the Evidence Status column "
+                        "for missing fields, malformed links or future dates."
+                    )
+        except Exception as exc:
+            st.error(f"Could not process this evidence CSV: {exc}")
 
 # -----------------------------
 # PROFIT CALCULATOR
