@@ -68,15 +68,26 @@ def inspect_csv(path: Path) -> dict:
         }
 
 
-def main() -> None:
-    files = sorted(INBOX.glob("*.csv")) if INBOX.exists() else []
-    inspected = [inspect_csv(path) for path in files]
+def build_report(inspected: list[dict]) -> dict:
+    """Summarise inspected files without treating mere readability as usability."""
     readable = sum(1 for item in inspected if item.get("readable"))
     rows = sum(item.get("data_rows", 0) for item in inspected)
-    usable = sum(1 for item in inspected if item.get("readable") and item.get("data_rows", 0) > 0 and item.get("schema_type") in SCHEMAS and not item.get("missing_required_columns"))
-    status = {
+    usable = sum(
+        1 for item in inspected
+        if item.get("readable")
+        and item.get("data_rows", 0) > 0
+        and item.get("schema_type") in SCHEMAS
+        and not item.get("missing_required_columns")
+    )
+    if usable:
+        status_label = "ready_for_review"
+    elif readable:
+        status_label = "needs_attention"
+    else:
+        status_label = "waiting_for_research_data"
+    return {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "status": "ready_for_review" if readable else "waiting_for_research_data",
+        "status": status_label,
         "scope": "Scheduled inventory and basic readability check of user-supplied CSV files.",
         "data_directory": "data/inbox",
         "csv_files_found": len(files),
@@ -96,6 +107,13 @@ def main() -> None:
             else "Add non-empty CSV files matching a research template; no opportunity is inferred from absent or unrecognised data."
         ),
     }
+    }
+
+
+def main() -> None:
+    files = sorted(INBOX.glob("*.csv")) if INBOX.exists() else []
+    inspected = [inspect_csv(path) for path in files]
+    status = build_report(inspected)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(status, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(status, indent=2))
