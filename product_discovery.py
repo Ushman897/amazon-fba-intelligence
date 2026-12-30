@@ -37,7 +37,8 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     output_columns = COLUMNS + [
         "estimated_unit_profit", "estimated_margin_percent",
         "evidence_age_days", "evidence_freshness", "duplicate_candidate", "evidence_complete", "triage_score",
-        "triage_band", "review_status", "valid_signal_source_count", "distinct_signal_source_count", "signal_source_coverage", "review_notes",
+        "triage_band", "profit_points", "freshness_points", "demand_points", "competition_points",
+        "review_status", "valid_signal_source_count", "distinct_signal_source_count", "signal_source_coverage", "review_notes",
     ]
     if frame is None or frame.empty:
         return pd.DataFrame(columns=output_columns)
@@ -88,6 +89,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
 
     profits, margins, ages, freshness, duplicates, complete_flags, scores, bands, all_notes = [], [], [], [], [], [], [], [], []
     source_counts, distinct_source_counts, source_coverage, review_statuses = [], [], [], []
+    profit_scores, freshness_scores, demand_scores, competition_scores = [], [], [], []
     today = pd.Timestamp.now(tz="UTC").normalize()
     for position, (_, row) in enumerate(result.iterrows()):
         issues = []
@@ -164,11 +166,12 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         # observed demand (max 20), and competition (max 15). No sales claim is inferred.
         score = None
         band = "Insufficient evidence"
+        profit_points = freshness_points = demand_points = competition_points = None
         if complete:
-            profit_points = max(0, min(40, (margin or 0) * 0.8))
-            freshness_points = max(0, 25 - age * 0.5)
-            demand_points = max(0, min(20, row["monthly_sales_estimate"] / 10))
-            competition_points = max(0, 15 - row["competitor_count"] * 0.3)
+            profit_points = round(max(0, min(40, (margin or 0) * 0.8)), 1)
+            freshness_points = round(max(0, 25 - age * 0.5), 1)
+            demand_points = round(max(0, min(20, row["monthly_sales_estimate"] / 10)), 1)
+            competition_points = round(max(0, 15 - row["competitor_count"] * 0.3), 1)
             score = round(profit_points + freshness_points + demand_points + competition_points, 1)
             band = "Review further" if score >= 60 else "Weak / investigate"
             if profit is not None and profit <= 0:
@@ -186,6 +189,10 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         distinct_source_counts.append(distinct_signal_count)
         source_coverage.append(f"{valid_signal_count}/3 signal sources have valid URL formats")
         review_statuses.append(review_status)
+        profit_scores.append(profit_points if profit_points is not None else pd.NA)
+        freshness_scores.append(freshness_points if freshness_points is not None else pd.NA)
+        demand_scores.append(demand_points if demand_points is not None else pd.NA)
+        competition_scores.append(competition_points if competition_points is not None else pd.NA)
 
     result["estimated_unit_profit"] = profits
     result["estimated_margin_percent"] = margins
@@ -195,6 +202,10 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     result["evidence_complete"] = complete_flags
     result["triage_score"] = scores
     result["triage_band"] = bands
+    result["profit_points"] = profit_scores
+    result["freshness_points"] = freshness_scores
+    result["demand_points"] = demand_scores
+    result["competition_points"] = competition_scores
     result["review_status"] = review_statuses
     result["valid_signal_source_count"] = source_counts
     result["distinct_signal_source_count"] = distinct_source_counts
