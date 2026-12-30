@@ -158,7 +158,8 @@ def match_supplier_offers_to_candidates(
         return pd.to_numeric(pairs[source], errors="coerce") if source is not None else pd.Series(pd.NA, index=pairs.index, dtype="Float64")
 
     result = pd.DataFrame(index=pairs.index)
-    result["product"] = pairs[product_col].astype(str)
+    candidate_product_column = product_col if product_col in pairs.columns else f"{product_col}_candidate"
+    result["product"] = pairs[candidate_product_column].astype(str)
     result["selling_price"] = candidate_number("selling_price")
     result["marketplace_fees"] = candidate_number("marketplace_fees")
     result["other_unit_costs"] = candidate_number("other_unit_costs")
