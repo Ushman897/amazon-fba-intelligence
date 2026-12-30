@@ -1,6 +1,6 @@
 import unittest
 import pandas as pd
-from trend_analysis import analyse_trends, trends_template
+from trend_analysis import analyse_trends, trends_template, attach_trend_signals
 
 class TrendAnalysisTests(unittest.TestCase):
     def test_template_columns(self):
