@@ -293,17 +293,26 @@ elif page == "Candidate Analysis":
                 display_columns = [
                     "product", "selling_price", "product_cost", "amazon_fees",
                     "other_unit_costs", "unit_profit", "margin_percent",
-                    "monthly_units", "monthly_profit_estimate",
+                    "unit_profit_price_down_5pct", "unit_profit_supplier_cost_up_10pct",
+                    "unit_profit_combined_downside", "monthly_units", "monthly_profit_estimate",
                     "break_even_selling_price", "validation_notes", "evidence_status", "evidence_url",
                 ]
                 display = analysed[display_columns].copy()
                 display.columns = [
                     "Product", "Selling Price (£)", "Supplier Cost (£)",
                     "Marketplace Fees (£)", "Other Unit Costs (£)", "Unit Profit (£)",
-                    "Margin (%)", "Monthly Units (estimate)",
+                    "Margin (%)", "Profit if price falls 5% (£)",
+                    "Profit if supplier cost rises 10% (£)",
+                    "Profit under combined scenario (£)", "Monthly Units (estimate)",
                     "Monthly Profit (estimate, £)", "Break-even Price (£)",
                     "Validation Notes", "Evidence Status", "Evidence URL",
                 ]
+                st.caption(
+                    "Sensitivity checks are arithmetic scenarios, not forecasts: one assumes "
+                    "selling price falls 5%, another assumes supplier cost rises 10%, and the "
+                    "combined scenario applies both. They do not model every fee, tax, refund "
+                    "or operational change."
+                )
                 st.dataframe(display, use_container_width=True, hide_index=True)
 
                 st.download_button(
