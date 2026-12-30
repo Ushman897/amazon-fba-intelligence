@@ -44,7 +44,7 @@ def analyse_candidates(frame: pd.DataFrame) -> pd.DataFrame:
     price_valid = result["selling_price"].gt(0)
     costs_non_negative = result[["product_cost", "amazon_fees", "other_unit_costs"]].ge(0).all(axis=1)
     monthly_units_valid = result["monthly_units"].isna() | result["monthly_units"].ge(0)
-    result["inputs_complete"] = costs_present & price_valid & costs_non_negative & monthly_units_valid
+    result["inputs_complete"] = costs_present & price_valid & costs_non_negative
 
     validation_notes = []
     for index in result.index:
@@ -69,7 +69,9 @@ def analyse_candidates(frame: pd.DataFrame) -> pd.DataFrame:
     result["margin_percent"] = (
         result["unit_profit"] / result["selling_price"].where(result["selling_price"] > 0) * 100
     )
-    result["monthly_profit_estimate"] = result["unit_profit"] * result["monthly_units"]
+    result["monthly_profit_estimate"] = (
+        result["unit_profit"] * result["monthly_units"]
+    ).where(monthly_units_valid)
     result["break_even_selling_price"] = (
         result["product_cost"] + result["amazon_fees"] + result["other_unit_costs"]
     ).where(result["inputs_complete"])
