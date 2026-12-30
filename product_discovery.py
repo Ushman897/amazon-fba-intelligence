@@ -37,7 +37,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     output_columns = COLUMNS + [
         "estimated_unit_profit", "estimated_margin_percent",
         "evidence_age_days", "evidence_freshness", "duplicate_candidate", "evidence_complete", "triage_score",
-        "triage_band", "review_status", "valid_signal_source_count", "signal_source_coverage", "review_notes",
+        "triage_band", "review_status", "valid_signal_source_count", "distinct_signal_source_count", "signal_source_coverage", "review_notes",
     ]
     if frame is None or frame.empty:
         return pd.DataFrame(columns=output_columns)
@@ -87,7 +87,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     duplicate_flags = duplicate_key.duplicated(keep=False)
 
     profits, margins, ages, freshness, duplicates, complete_flags, scores, bands, all_notes = [], [], [], [], [], [], [], [], []
-    source_counts, source_coverage, review_statuses = [], [], []
+    source_counts, distinct_source_counts, source_coverage, review_statuses = [], [], [], []
     today = pd.Timestamp.now(tz="UTC").normalize()
     for position, (_, row) in enumerate(result.iterrows()):
         issues = []
@@ -110,7 +110,17 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
             ("demand", "demand_source_url"),
             ("competition", "competition_source_url"),
         ]
-        valid_signal_count = sum(_valid_url(row[url_col]) for _, url_col in signal_sources)
+        valid_signal_urls = [row[url_col] for _, url_col in signal_sources if _valid_url(row[url_col])]
+        valid_signal_count = len(valid_signal_urls)
+        # Compare normalised URL strings so trivial host-case/trailing-slash variants
+        # cannot masquerade as independent evidence. URL distinctness is not trust.
+        normalised_signal_urls = []
+        for value in valid_signal_urls:
+            parsed = urlparse(value)
+            normalised_signal_urls.append((parsed.scheme.lower(), (parsed.hostname or "").lower(), parsed.port, (parsed.path or "/").rstrip("/") or "/", parsed.query, parsed.fragment))
+        distinct_signal_count = len(set(normalised_signal_urls))
+        if valid_signal_count == 3 and distinct_signal_count < 3:
+            issues.append("Price, demand and competition evidence URLs must be distinct")
         for label, url_col in signal_sources:
             if not _valid_url(row[url_col]):
                 issues.append(f"Missing or invalid {label} evidence URL")
@@ -173,6 +183,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         bands.append(band)
         all_notes.append("; ".join(issues) if issues else "Inputs complete; independently verify every source and estimate")
         source_counts.append(valid_signal_count)
+        distinct_source_counts.append(distinct_signal_count)
         source_coverage.append(f"{valid_signal_count}/3 signal sources have valid URL formats")
         review_statuses.append(review_status)
 
@@ -186,6 +197,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     result["triage_band"] = bands
     result["review_status"] = review_statuses
     result["valid_signal_source_count"] = source_counts
+    result["distinct_signal_source_count"] = distinct_source_counts
     result["signal_source_coverage"] = source_coverage
     result["review_notes"] = all_notes
     return result[output_columns].reset_index(drop=True)
