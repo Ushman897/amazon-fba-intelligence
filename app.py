@@ -268,7 +268,7 @@ elif page == "Candidate Analysis":
                     "product", "selling_price", "product_cost", "amazon_fees",
                     "other_unit_costs", "unit_profit", "margin_percent",
                     "monthly_units", "monthly_profit_estimate",
-                    "break_even_selling_price", "evidence_status", "evidence_url",
+                    "break_even_selling_price", "validation_notes", "evidence_status", "evidence_url",
                 ]
                 display = analysed[display_columns].copy()
                 display.columns = [
@@ -276,7 +276,7 @@ elif page == "Candidate Analysis":
                     "Amazon Fees (£)", "Other Unit Costs (£)", "Unit Profit (£)",
                     "Margin (%)", "Monthly Units (estimate)",
                     "Monthly Profit (estimate, £)", "Break-even Price (£)",
-                    "Evidence Status", "Evidence URL",
+                    "Validation Notes", "Evidence Status", "Evidence URL",
                 ]
                 st.dataframe(display, use_container_width=True, hide_index=True)
 
