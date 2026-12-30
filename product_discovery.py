@@ -6,6 +6,7 @@ proof of product viability. No marketplace or supplier data is fetched.
 from __future__ import annotations
 
 from urllib.parse import urlparse
+import numpy as np
 import pandas as pd
 
 COLUMNS = [
@@ -69,6 +70,8 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
                "monthly_sales_estimate", "competitor_count"]
     for col in numeric:
         result[col] = pd.to_numeric(result[col], errors="coerce")
+        # Infinite values are not valid observations and can distort scoring.
+        result[col] = result[col].where(np.isfinite(result[col]), np.nan)
 
     for url_col in ["source_url", "price_source_url", "demand_source_url", "competition_source_url"]:
         result[url_col] = result[url_col].fillna("").astype(str).str.strip()
