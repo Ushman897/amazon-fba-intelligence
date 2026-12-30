@@ -1,6 +1,6 @@
 import unittest
 import pandas as pd
-from trend_analysis import analyse_trends, trends_template, attach_trend_signals
+from trend_analysis import analyse_trends, trends_template, attach_trend_signals, parse_google_trends_export
 
 class TrendAnalysisTests(unittest.TestCase):
     def test_template_columns(self):
@@ -37,6 +37,24 @@ class TrendAnalysisTests(unittest.TestCase):
         result = analyse_trends(frame).set_index("keyword")
         self.assertEqual(result.loc["lamp", "direction"], "Rising")
         self.assertEqual(result.loc["chair", "direction"], "Falling")
+
+
+    def test_parse_raw_google_trends_export_with_metadata_and_multiple_terms(self):
+        raw = pd.DataFrame([
+            ["Category: All categories", "", ""],
+            ["Week", "desk organiser", "storage box"],
+            ["2026-01-04", "25", "40"],
+            ["2026-01-11", "50", "35"],
+        ])
+        parsed = parse_google_trends_export(raw)
+        self.assertEqual(len(parsed), 4)
+        summary = analyse_trends(parsed).set_index("keyword")
+        self.assertEqual(summary.loc["desk organiser", "direction"], "Rising")
+        self.assertEqual(summary.loc["storage box", "direction"], "Falling")
+
+    def test_raw_google_trends_export_rejects_unknown_layout(self):
+        with self.assertRaises(ValueError):
+            parse_google_trends_export(pd.DataFrame([["something", "else"], ["x", "y"]]))
 
 if __name__ == "__main__":
     unittest.main()
