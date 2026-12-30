@@ -16,14 +16,27 @@ OUT = ROOT / "reports" / "automation_status.json"
 
 
 SCHEMAS = {
-    "product_discovery": {"product", "selling_price", "supplier_cost", "observed_at"},
-    "supplier_offers": {"supplier_name", "product", "wholesale_price", "shipping_cost"},
-    "search_trends": {"keyword", "observed_at", "interest_index"},
+    "product_discovery": {
+        "product", "selling_price", "supplier_cost", "delivery_cost",
+        "marketplace_fees", "other_unit_costs", "monthly_sales_estimate",
+        "competitor_count", "source_url", "price_source_url",
+        "demand_source_url", "competition_source_url", "observed_at",
+    },
+    "supplier_offers": {
+        "supplier_name", "product", "product_url", "wholesale_price",
+        "shipping_cost", "destination", "estimated_dispatch_days",
+        "stock_status", "dropshipping_terms", "blind_shipping_confirmed",
+        "returns_policy_url", "observed_at", "source_url",
+    },
+    "search_trends": {"keyword", "observed_at", "interest_index", "region", "source_url"},
 }
 
 
 def classify_headers(headers: list[str]) -> dict:
-    normalised = {str(header).strip().lower().replace(" ", "_") for header in headers}
+    normalised = {
+        str(header).strip().lower().replace(" ", "_").replace("-", "_")
+        for header in headers
+    }
     for name, required in SCHEMAS.items():
         if required.issubset(normalised):
             return {"schema_type": name, "missing_required_columns": []}
