@@ -31,6 +31,24 @@ class ProductDiscoveryTests(unittest.TestCase):
         self.assertIsInstance(result["triage_score"], float)
         self.assertIn("independently verify", result["review_notes"])
 
+    def test_score_components_explain_total_and_are_withheld_with_incomplete_evidence(self):
+        complete = pd.DataFrame([{
+            "product": "Score breakdown",
+            "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
+            "marketplace_fees": 4, "other_unit_costs": 1,
+            "monthly_sales_estimate": 100, "competitor_count": 10,
+            "source_url": "https://example.com/research",
+            "price_source_url": "https://example.com/price",
+            "demand_source_url": "https://example.com/demand",
+            "competition_source_url": "https://example.com/competition",
+            "observed_at": "2026-12-29",
+        }])
+        result = analyse_discovery(complete).iloc[0]
+        components = ["profit_points", "freshness_points", "demand_points", "competition_points"]
+        self.assertAlmostEqual(sum(result[column] for column in components), result["triage_score"], places=1)
+
+        incomplete = analyse_discovery(pd.DataFrame([{"product": "No evidence"}])).iloc[0]
+        self.assertTrue(all(pd.isna(incomplete[column]) for column in components))
     def test_missing_evidence_withholds_score(self):
         result = analyse_discovery(pd.DataFrame([{"product": "Unknown"}])).iloc[0]
         self.assertFalse(result["evidence_complete"])
