@@ -2,7 +2,7 @@ import unittest
 
 import pandas as pd
 
-from supplier_analysis import add_supplier_comparison_context, analyse_supplier_offers, match_supplier_offers_to_candidates, supplier_template
+from supplier_analysis import add_supplier_comparison_context, analyse_supplier_offers, match_supplier_offers_to_candidates, supplier_template, summarise_supplier_readiness
 
 
 class SupplierAnalysisTests(unittest.TestCase):
@@ -327,3 +327,26 @@ class SupplierComparisonTests(unittest.TestCase):
         self.assertEqual(result.loc[0, "ready_supplier_count"], 0)
         self.assertEqual(result.loc[0, "landed_cost_comparison"],
                          "Not comparable — offer needs review")
+
+
+class SupplierReadinessSummaryTests(unittest.TestCase):
+    def test_summary_counts_repeated_issues_and_freshness(self):
+        analysed = pd.DataFrame([
+            {"review_status": "Needs review", "evidence_freshness": "Fresh (0–7 days)",
+             "review_notes": "Stock status not supplied; Neutral/blind shipping not confirmed"},
+            {"review_status": "Needs review", "evidence_freshness": "Stale (over 30 days)",
+             "review_notes": "Stock status not supplied; Supplier evidence is over 30 days old; refresh before relying on it"},
+            {"review_status": "Ready for manual verification", "evidence_freshness": "Fresh (0–7 days)",
+             "review_notes": "Basic fields supplied — independently verify supplier, stock and policy claims"},
+        ])
+        summary = summarise_supplier_readiness(analysed)
+        self.assertEqual(summary["total_offers"], 3)
+        self.assertEqual(summary["ready_offers"], 1)
+        self.assertEqual(summary["needs_review"], 2)
+        self.assertEqual(summary["issue_counts"]["Stock status not supplied"], 2)
+        self.assertEqual(summary["freshness_counts"]["Fresh (0–7 days)"], 2)
+
+    def test_empty_summary_is_safe(self):
+        summary = summarise_supplier_readiness(pd.DataFrame())
+        self.assertEqual(summary["total_offers"], 0)
+        self.assertEqual(summary["issue_counts"], {})
