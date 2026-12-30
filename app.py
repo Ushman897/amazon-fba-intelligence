@@ -5,7 +5,7 @@ import plotly.express as px
 from research_engine import generate_sample_products
 from data_sources import search_open_food_facts, import_products_csv
 from candidate_analysis import analyse_candidates, candidate_template
-from evidence_register import analyse_evidence, evidence_template
+from evidence_register import analyse_evidence, evidence_template, summarise_evidence
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -261,6 +261,48 @@ elif page == "Candidate Analysis":
             else:
                 complete_count = int(analysed["inputs_complete"].sum())
                 st.metric("Candidates with core cost inputs", f"{complete_count}/{len(analysed)}")
+
+
+                st.subheader("Link supporting research")
+                st.caption(
+                    "Optionally upload the evidence CSV from the Evidence Register. "
+                    "Records are matched to candidates by product name, ignoring case and surrounding spaces."
+                )
+                linked_evidence_file = st.file_uploader(
+                    "Upload evidence register CSV",
+                    type=["csv"],
+                    key="candidate_linked_evidence_csv",
+                )
+                if linked_evidence_file is not None:
+                    try:
+                        linked_frame = pd.read_csv(linked_evidence_file)
+                        evidence_summary = summarise_evidence(linked_frame)
+                        analysed["_product_key"] = analysed["product"].str.casefold().str.strip()
+                        evidence_summary["_product_key"] = evidence_summary["product"].str.casefold().str.strip()
+                        analysed = analysed.merge(
+                            evidence_summary.drop(columns=["product"]),
+                            on="_product_key",
+                            how="left",
+                        ).drop(columns=["_product_key"])
+                        summary_columns = [
+                            "evidence_records", "complete_records",
+                            "records_needing_attention", "distinct_metrics",
+                            "latest_observation",
+                        ]
+                        for column in summary_columns:
+                            default = "" if column == "latest_observation" else 0
+                            analysed[column] = analysed[column].fillna(default)
+                        st.caption(
+                            "These counts measure recorded observations and basic completeness, "
+                            "not source reliability or whether claims are true."
+                        )
+                        st.dataframe(
+                            analysed[["product"] + summary_columns],
+                            use_container_width=True,
+                            hide_index=True,
+                        )
+                    except Exception as exc:
+                        st.error(f"Could not link the evidence register: {exc}")
                 st.caption(
                     "Unit profit = selling price − product cost − Amazon fees − other unit costs. "
                     "Monthly profit is shown only where a monthly unit estimate was supplied."
