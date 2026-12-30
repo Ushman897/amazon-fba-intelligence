@@ -294,8 +294,9 @@ elif page == "Candidate Analysis":
                     "product", "selling_price", "product_cost", "amazon_fees",
                     "other_unit_costs", "unit_profit", "margin_percent",
                     "unit_profit_price_down_5pct", "unit_profit_supplier_cost_up_10pct",
-                    "unit_profit_combined_downside", "monthly_units", "monthly_profit_estimate",
-                    "break_even_selling_price", "validation_notes", "evidence_status", "evidence_url",
+                    "unit_profit_combined_downside", "downside_scenario_status",
+                    "monthly_units", "monthly_profit_estimate", "break_even_selling_price",
+                    "validation_notes", "evidence_status", "evidence_url",
                 ]
                 display = analysed[display_columns].copy()
                 display.columns = [
@@ -303,9 +304,9 @@ elif page == "Candidate Analysis":
                     "Marketplace Fees (£)", "Other Unit Costs (£)", "Unit Profit (£)",
                     "Margin (%)", "Profit if price falls 5% (£)",
                     "Profit if supplier cost rises 10% (£)",
-                    "Profit under combined scenario (£)", "Monthly Units (estimate)",
-                    "Monthly Profit (estimate, £)", "Break-even Price (£)",
-                    "Validation Notes", "Evidence Status", "Evidence URL",
+                    "Profit under combined scenario (£)", "Combined Scenario Result",
+                    "Monthly Units (estimate)", "Monthly Profit (estimate, £)",
+                    "Break-even Price (£)", "Validation Notes", "Evidence Status", "Evidence URL",
                 ]
                 st.caption(
                     "Sensitivity checks are arithmetic scenarios, not forecasts: one assumes "
