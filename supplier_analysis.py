@@ -289,3 +289,29 @@ def add_supplier_comparison_context(matched: pd.DataFrame) -> pd.DataFrame:
             else:
                 result.loc[idx, "landed_cost_comparison"] = "Higher supplied landed cost"
     return result
+
+
+def summarise_supplier_readiness(offers: pd.DataFrame) -> dict:
+    """Summarise completeness and recurring review issues in analysed offers."""
+    if offers is None or offers.empty:
+        return {
+            "total_offers": 0,
+            "ready_offers": 0,
+            "needs_review": 0,
+            "freshness_counts": {},
+            "issue_counts": {},
+        }
+    statuses = offers["review_status"].fillna("")
+    freshness = offers["evidence_freshness"].fillna("Unknown").value_counts().to_dict()
+    issue_counts: dict[str, int] = {}
+    for notes in offers["review_notes"].fillna("").astype(str):
+        for issue in notes.split("; "):
+            if issue and not issue.startswith("Basic fields supplied"):
+                issue_counts[issue] = issue_counts.get(issue, 0) + 1
+    return {
+        "total_offers": int(len(offers)),
+        "ready_offers": int(statuses.eq("Ready for manual verification").sum()),
+        "needs_review": int(statuses.eq("Needs review").sum()),
+        "freshness_counts": freshness,
+        "issue_counts": dict(sorted(issue_counts.items(), key=lambda item: (-item[1], item[0]))),
+    }
