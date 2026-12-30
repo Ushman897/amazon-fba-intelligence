@@ -56,6 +56,68 @@ class SupplierAnalysisTests(unittest.TestCase):
         self.assertEqual(result.loc[0, "review_status"], "Needs review")
         self.assertIn("Missing or invalid wholesale price", result.loc[0, "review_notes"])
 
+    def test_infinite_supplier_cost_is_rejected(self):
+        frame = pd.DataFrame([{
+            "supplier_name": "Supplier",
+            "product": "Item",
+            "product_url": "https://supplier.example/item",
+            "wholesale_price": float("inf"),
+            "shipping_cost": 2,
+            "destination": "UK",
+            "estimated_dispatch_days": 2,
+            "stock_status": "In stock",
+            "dropshipping_terms": "Direct fulfilment stated",
+            "blind_shipping_confirmed": "yes",
+            "returns_policy_url": "https://supplier.example/returns",
+            "observed_at": "2026-12-30",
+            "source_url": "https://supplier.example/item",
+        }])
+        result = analyse_supplier_offers(frame)
+        self.assertEqual(result.loc[0, "review_status"], "Needs review")
+        self.assertIn("Missing or invalid wholesale price", result.loc[0, "review_notes"])
+        self.assertTrue(pd.isna(result.loc[0, "landed_supplier_cost"]))
+
+    def test_stale_supplier_evidence_is_flagged(self):
+        frame = pd.DataFrame([{
+            "supplier_name": "Supplier",
+            "product": "Item",
+            "product_url": "https://supplier.example/item",
+            "wholesale_price": 5,
+            "shipping_cost": 2,
+            "destination": "UK",
+            "estimated_dispatch_days": 2,
+            "stock_status": "In stock",
+            "dropshipping_terms": "Direct fulfilment stated",
+            "blind_shipping_confirmed": "yes",
+            "returns_policy_url": "https://supplier.example/returns",
+            "observed_at": "2026-10-01",
+            "source_url": "https://supplier.example/item",
+        }])
+        result = analyse_supplier_offers(frame)
+        self.assertEqual(result.loc[0, "evidence_freshness"], "Stale (over 30 days)")
+        self.assertEqual(result.loc[0, "review_status"], "Needs review")
+        self.assertIn("over 30 days old", result.loc[0, "review_notes"])
+
+    def test_supplier_reported_unavailable_stock_is_flagged(self):
+        frame = pd.DataFrame([{
+            "supplier_name": "Supplier",
+            "product": "Item",
+            "product_url": "https://supplier.example/item",
+            "wholesale_price": 5,
+            "shipping_cost": 2,
+            "destination": "UK",
+            "estimated_dispatch_days": 2,
+            "stock_status": "Out of stock",
+            "dropshipping_terms": "Direct fulfilment stated",
+            "blind_shipping_confirmed": "yes",
+            "returns_policy_url": "https://supplier.example/returns",
+            "observed_at": "2026-12-30",
+            "source_url": "https://supplier.example/item",
+        }])
+        result = analyse_supplier_offers(frame)
+        self.assertEqual(result.loc[0, "review_status"], "Needs review")
+        self.assertIn("item is unavailable", result.loc[0, "review_notes"])
+
     def test_exact_name_matching_calculates_supplier_specific_profit(self):
         candidates = pd.DataFrame([{
             "product": "Desk organiser",
