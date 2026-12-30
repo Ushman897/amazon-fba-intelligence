@@ -52,9 +52,9 @@ if page == "Dashboard":
         "- **Unit economics:** calculate profit only from supplied cost and fee assumptions.\n"
         "- **Validation:** independently verify every supplier and marketplace claim before any real-world decision."
     )
-    st.warning(
-        "Do not treat demonstration products or illustrative scores on the research page as "
-        "real demand or sales data. This dashboard deliberately shows no invented revenue."
+    st.success(
+        "Use Product Discovery to assess sourced observations, then compare supplier offers "
+        "and calculate unit economics. No product is presented as a verified opportunity."
     )
 
 # -----------------------------
