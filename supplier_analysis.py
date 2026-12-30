@@ -96,3 +96,90 @@ def analyse_supplier_offers(frame: pd.DataFrame) -> pd.DataFrame:
     result["review_notes"] = notes
     result["review_status"] = statuses
     return result.reset_index(drop=True)
+
+
+def match_supplier_offers_to_candidates(
+    candidates: pd.DataFrame,
+    offers: pd.DataFrame,
+) -> pd.DataFrame:
+    """Match candidate and supplier rows by exact normalised product name.
+
+    Returns one row per exact-name candidate/offer pair. This intentionally
+    avoids fuzzy matching so similarly named products are not silently merged.
+    """
+    columns = [
+        "product", "selling_price", "marketplace_fees", "other_unit_costs",
+        "supplier_name", "wholesale_price", "shipping_cost",
+        "landed_supplier_cost", "estimated_unit_profit",
+        "supplier_review_status", "supplier_review_notes",
+    ]
+    if candidates is None or candidates.empty or offers is None or offers.empty:
+        return pd.DataFrame(columns=columns)
+
+    candidate_lookup = {str(c).strip().lower(): c for c in candidates.columns}
+    offer_lookup = {str(c).strip().lower(): c for c in offers.columns}
+    product_col = next(
+        (candidate_lookup[n] for n in ("product", "product_name", "name") if n in candidate_lookup),
+        None,
+    )
+    offer_product_col = next(
+        (offer_lookup[n] for n in ("product", "product_name", "item") if n in offer_lookup),
+        None,
+    )
+    if product_col is None or offer_product_col is None:
+        raise ValueError("Both files need a Product or Product Name column.")
+
+    candidate_rows = candidates.copy()
+    offer_rows = analyse_supplier_offers(offers)
+    candidate_rows["_match_key"] = (
+        candidate_rows[product_col].fillna("").astype(str).str.casefold().str.strip()
+    )
+    offer_rows["_match_key"] = (
+        offer_rows["product"].fillna("").astype(str).str.casefold().str.strip()
+    )
+    candidate_rows = candidate_rows[candidate_rows["_match_key"].ne("")]
+    offer_rows = offer_rows[offer_rows["_match_key"].ne("")]
+    if candidate_rows.empty or offer_rows.empty:
+        return pd.DataFrame(columns=columns)
+
+    pairs = candidate_rows.merge(offer_rows, on="_match_key", how="inner", suffixes=("_candidate", "_supplier"))
+    if pairs.empty:
+        return pd.DataFrame(columns=columns)
+
+    def candidate_number(name: str) -> pd.Series:
+        source = next(
+            (candidate_lookup[n] for n in {
+                "selling_price": ["selling_price", "price", "selling price"],
+                "marketplace_fees": ["marketplace_fees", "amazon_fees", "fees"],
+                "other_unit_costs": ["other_unit_costs", "other_costs"],
+            }[name] if n in candidate_lookup),
+            None,
+        )
+        return pd.to_numeric(pairs[source], errors="coerce") if source is not None else pd.Series(pd.NA, index=pairs.index, dtype="Float64")
+
+    result = pd.DataFrame(index=pairs.index)
+    result["product"] = pairs[product_col].astype(str)
+    result["selling_price"] = candidate_number("selling_price")
+    result["marketplace_fees"] = candidate_number("marketplace_fees")
+    result["other_unit_costs"] = candidate_number("other_unit_costs")
+    result["supplier_name"] = pairs["supplier_name"]
+    result["wholesale_price"] = pairs["wholesale_price"]
+    result["shipping_cost"] = pairs["shipping_cost"]
+    result["landed_supplier_cost"] = pairs["landed_supplier_cost"]
+    result["supplier_review_status"] = pairs["review_status"]
+    result["supplier_review_notes"] = pairs["review_notes"]
+
+    valid = (
+        result["selling_price"].notna()
+        & result["selling_price"].gt(0)
+        & result["marketplace_fees"].notna()
+        & result["marketplace_fees"].ge(0)
+        & result["other_unit_costs"].notna()
+        & result["other_unit_costs"].ge(0)
+        & result["landed_supplier_cost"].notna()
+    )
+    result["estimated_unit_profit"] = (
+        result["selling_price"] - result["landed_supplier_cost"]
+        - result["marketplace_fees"] - result["other_unit_costs"]
+    ).where(valid)
+    return result[columns].reset_index(drop=True)
