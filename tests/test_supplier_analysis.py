@@ -145,6 +145,31 @@ class SupplierAnalysisTests(unittest.TestCase):
         self.assertEqual(result.loc[0, "landed_supplier_cost"], 10.50)
         self.assertEqual(result.loc[0, "estimated_unit_profit"], 9.50)
 
+    def test_infinite_candidate_cost_does_not_produce_profit(self):
+        candidates = pd.DataFrame([{
+            "product": "Desk organiser",
+            "selling_price": 25,
+            "marketplace_fees": float("inf"),
+            "other_unit_costs": 1,
+        }])
+        offers = pd.DataFrame([{
+            "supplier": "Example Supplier",
+            "product": "Desk organiser",
+            "product_url": "https://supplier.example/product/1",
+            "wholesale_price": 8.50,
+            "shipping_cost": 2.00,
+            "destination": "United Kingdom",
+            "dispatch_days": 3,
+            "stock_status": "In stock",
+            "dropshipping_terms": "Direct fulfilment stated",
+            "blind_shipping_confirmed": "yes",
+            "returns_policy_url": "https://supplier.example/returns",
+            "observed_at": "2026-12-30",
+            "source_url": "https://supplier.example/product/1",
+        }])
+        result = match_supplier_offers_to_candidates(candidates, offers)
+        self.assertTrue(pd.isna(result.loc[0, "estimated_unit_profit"]))
+
     def test_non_exact_product_names_are_not_matched(self):
         candidates = pd.DataFrame([{"product": "Desk organiser"}])
         offers = pd.DataFrame([{"product": "Desk organiser large"}])
