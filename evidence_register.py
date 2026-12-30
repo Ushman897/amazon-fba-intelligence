@@ -108,3 +108,33 @@ def analyse_evidence(frame: pd.DataFrame) -> pd.DataFrame:
     result["age_days"] = ages
     result["evidence_status"] = statuses
     return result.reset_index(drop=True)
+
+
+def summarise_evidence(frame: pd.DataFrame) -> pd.DataFrame:
+    """Summarise evidence coverage per product without treating it as verified."""
+    evidence = analyse_evidence(frame)
+    columns = [
+        "product", "evidence_records", "complete_records",
+        "records_needing_attention", "distinct_metrics", "latest_observation",
+    ]
+    if evidence.empty:
+        return pd.DataFrame(columns=columns)
+
+    evidence["_product_key"] = evidence["product"].str.casefold().str.strip()
+    summaries = []
+    for _, group in evidence.groupby("_product_key", sort=False):
+        valid_dates = pd.to_datetime(group["observed_date"], errors="coerce")
+        complete = group["evidence_status"].eq(
+            "Complete — source still needs independent review"
+        )
+        summaries.append({
+            "product": group["product"].iloc[0],
+            "evidence_records": len(group),
+            "complete_records": int(complete.sum()),
+            "records_needing_attention": int((~complete).sum()),
+            "distinct_metrics": int(group.loc[group["metric"].ne(""), "metric"].nunique()),
+            "latest_observation": (
+                valid_dates.max().date().isoformat() if valid_dates.notna().any() else ""
+            ),
+        })
+    return pd.DataFrame(summaries, columns=columns)
