@@ -1,0 +1,42 @@
+import unittest
+import pandas as pd
+from trend_analysis import analyse_trends, trends_template
+
+class TrendAnalysisTests(unittest.TestCase):
+    def test_template_columns(self):
+        self.assertEqual(list(trends_template().columns),
+                         ["keyword", "observed_at", "interest_index", "region", "source_url"])
+
+    def test_rising_interest_is_not_sales_claim(self):
+        frame = pd.DataFrame([
+            {"keyword": "desk organiser", "observed_at": "2026-01-01", "interest_index": 30, "region": "GB", "source_url": "https://trends.google.com/"},
+            {"keyword": "desk organiser", "observed_at": "2026-02-01", "interest_index": 55, "region": "GB", "source_url": "https://trends.google.com/"},
+        ])
+        result = analyse_trends(frame).iloc[0]
+        self.assertEqual(result["direction"], "Rising")
+        self.assertEqual(result["change_points"], 25)
+        self.assertIn("not Amazon searches", result["review_notes"])
+
+    def test_invalid_values_are_ignored(self):
+        frame = pd.DataFrame([
+            {"keyword": "lamp", "date": "2026-01-01", "interest": 20},
+            {"keyword": "lamp", "date": "2026-02-01", "interest": 101},
+            {"keyword": "lamp", "date": "bad-date", "interest": 40},
+        ])
+        result = analyse_trends(frame).iloc[0]
+        self.assertEqual(result["observations"], 1)
+        self.assertEqual(result["direction"], "Insufficient observations")
+
+    def test_keywords_are_kept_separate(self):
+        frame = pd.DataFrame([
+            {"keyword": "lamp", "date": "2026-01-01", "interest": 20},
+            {"keyword": "lamp", "date": "2026-02-01", "interest": 30},
+            {"keyword": "chair", "date": "2026-01-01", "interest": 50},
+            {"keyword": "chair", "date": "2026-02-01", "interest": 45},
+        ])
+        result = analyse_trends(frame).set_index("keyword")
+        self.assertEqual(result.loc["lamp", "direction"], "Rising")
+        self.assertEqual(result.loc["chair", "direction"], "Falling")
+
+if __name__ == "__main__":
+    unittest.main()
