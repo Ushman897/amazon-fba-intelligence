@@ -68,6 +68,21 @@ class CandidateAnalysisTests(unittest.TestCase):
         self.assertTrue(pd.isna(result["monthly_profit_estimate"]))
         self.assertIn("Monthly units cannot be negative", result["validation_notes"])
 
+    def test_infinite_cost_and_monthly_units_are_rejected(self):
+        frame = pd.DataFrame([{
+            "Product": "Infinite inputs",
+            "Selling Price": 20,
+            "Product Cost": 6,
+            "Amazon Fees": float("inf"),
+            "Other Unit Costs": 1,
+            "Monthly Sales": float("inf"),
+        }])
+        result = analyse_candidates(frame).iloc[0]
+        self.assertFalse(result["inputs_complete"])
+        self.assertTrue(pd.isna(result["unit_profit"]))
+        self.assertTrue(pd.isna(result["monthly_profit_estimate"]))
+        self.assertIn("Numeric inputs must be finite", result["validation_notes"])
+
     def test_zero_selling_price_is_rejected(self):
         frame = pd.DataFrame([{
             "Product": "Zero price",
