@@ -100,6 +100,40 @@ class ProductDiscoveryTests(unittest.TestCase):
         self.assertIn("whole number of units", result["review_notes"])
         self.assertIn("whole number", result["review_notes"])
 
+    def test_signal_source_coverage_counts_valid_urls_without_claiming_trust(self):
+        frame = pd.DataFrame([{
+            "product": "Coverage example",
+            "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
+            "marketplace_fees": 4, "other_unit_costs": 1,
+            "monthly_sales_estimate": 100, "competitor_count": 10,
+            "source_url": "https://example.com/research",
+            "price_source_url": "https://example.com/price",
+            "demand_source_url": "https://example.com/demand",
+            "competition_source_url": "https://example.com:99999/competition",
+            "observed_at": "2026-12-29",
+        }])
+        result = analyse_discovery(frame).iloc[0]
+        self.assertEqual(result["valid_signal_source_count"], 2)
+        self.assertEqual(result["signal_source_coverage"], "2/3 signal sources have valid URL formats")
+        self.assertFalse(result["evidence_complete"])
+        self.assertTrue(pd.isna(result["triage_score"]))
+
+    def test_malformed_port_is_rejected(self):
+        frame = pd.DataFrame([{
+            "product": "Malformed port",
+            "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
+            "marketplace_fees": 4, "other_unit_costs": 1,
+            "monthly_sales_estimate": 100, "competitor_count": 10,
+            "source_url": "https://example.com:bad/research",
+            "price_source_url": "https://example.com/price",
+            "demand_source_url": "https://example.com/demand",
+            "competition_source_url": "https://example.com/competition",
+            "observed_at": "2026-12-29",
+        }])
+        result = analyse_discovery(frame).iloc[0]
+        self.assertFalse(result["evidence_complete"])
+        self.assertIn("general evidence URL", result["review_notes"])
+
     def test_missing_signal_specific_sources_withholds_score(self):
         frame = pd.DataFrame([{
             "product": "Source gaps",
