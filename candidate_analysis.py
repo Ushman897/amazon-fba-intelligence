@@ -5,6 +5,7 @@ estimate demand, validate marketplace sales, or recommend purchases.
 """
 from __future__ import annotations
 
+import math
 import pandas as pd
 
 
@@ -40,7 +41,7 @@ def analyse_candidates(frame: pd.DataFrame) -> pd.DataFrame:
     for column in numeric:
         converted = pd.to_numeric(result[column], errors="coerce")
         non_finite_inputs[column] = converted.map(
-            lambda value: pd.notna(value) and not __import__("math").isfinite(float(value))
+            lambda value: pd.notna(value) and not math.isfinite(float(value))
         )
         result[column] = converted.where(converted.map(
             lambda value: pd.isna(value) or __import__("math").isfinite(float(value))
