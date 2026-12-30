@@ -15,7 +15,7 @@ def cached_open_food_facts_search(search_term: str, result_limit: int) -> pd.Dat
 
 
 st.set_page_config(
-    page_title="Amazon FBA Intelligence",
+    page_title="Amazon Dropshipping Intelligence",
     page_icon="📦",
     layout="wide"
 )
@@ -29,30 +29,30 @@ if "products" not in st.session_state:
         {
             "Product": "Stainless Steel Water Bottle",
             "Selling Price (£)": 19.99,
-            "Product Cost (£)": 5.00,
-            "Estimated Fees (£)": 4.50,
+            "Supplier Cost (£)": 5.00,
+            "Marketplace Fees (£)": 4.50,
             "Estimated Monthly Sales": 120
         },
         {
             "Product": "Desk Organiser",
             "Selling Price (£)": 24.99,
-            "Product Cost (£)": 7.00,
-            "Estimated Fees (£)": 5.50,
+            "Supplier Cost (£)": 7.00,
+            "Marketplace Fees (£)": 5.50,
             "Estimated Monthly Sales": 85
         },
         {
             "Product": "LED Desk Lamp",
             "Selling Price (£)": 29.99,
-            "Product Cost (£)": 11.00,
-            "Estimated Fees (£)": 6.00,
+            "Supplier Cost (£)": 11.00,
+            "Marketplace Fees (£)": 6.00,
             "Estimated Monthly Sales": 60
         }
     ])
 
 products = st.session_state.products.copy()
 products["Profit Per Unit (£)"] = (
-    products["Selling Price (£)"] - products["Product Cost (£)"]
-    - products["Estimated Fees (£)"]
+    products["Selling Price (£)"] - products["Supplier Cost (£)"]
+    - products["Marketplace Fees (£)"]
 )
 products["Monthly Revenue (£)"] = (
     products["Selling Price (£)"] * products["Estimated Monthly Sales"]
@@ -70,20 +70,20 @@ research = generate_sample_products()
 # NAVIGATION
 # -----------------------------
 
-st.sidebar.title("FBA Intelligence")
+st.sidebar.title("Dropshipping Intelligence")
 page = st.sidebar.radio(
     "Navigation",
     [
         "Dashboard",
-        "Product Research",
+        "Dropshipping Research",
         "Data Sources",
         "Candidate Analysis",
         "Evidence Register",
         "Profit Calculator",
-        "Inventory Simulator"
+        "Supplier Fulfilment Monitor"
     ]
 )
-st.sidebar.caption("Educational research platform — not live Amazon sales data.")
+st.sidebar.caption("Dropshipping research workspace — no live marketplace or supplier connection yet.")
 
 # -----------------------------
 # DASHBOARD
@@ -112,12 +112,12 @@ if page == "Dashboard":
 # PRODUCT RESEARCH
 # -----------------------------
 
-elif page == "Product Research":
-    st.title("Product Research Engine")
-    st.caption("These rankings use fictional demonstration inputs, not market evidence.")
+elif page == "Dropshipping Research":
+    st.title("Dropshipping Dropshipping Research")
+    st.caption("Demonstration-only sample products. No live marketplace demand, sales or supplier pricing is connected.")
     st.warning(
-        "The current opportunity scores are illustrative only. "
-        "They must not be interpreted as evidence of real demand, competition or sales."
+        "The current sample rankings are fictional. Do not use them to choose products, "
+        "estimate demand or commit money. Real supplier and marketplace data integrations are not connected."
     )
 
     ranked = research.sort_values("score", ascending=False).reset_index(drop=True)
@@ -162,17 +162,17 @@ elif page == "Product Research":
 # -----------------------------
 
 elif page == "Data Sources":
-    st.title("Product Data Explorer")
-    st.caption("Search a public food-product catalogue or import your own product CSV.")
+    st.title("Supplier & Product Data Imports")
+    st.caption("Import supplier/product data from a CSV supplied by an authorised source.")
 
     st.info(
         "Open Food Facts contains community-contributed food-product records. "
         "It is not an Amazon marketplace feed and does not provide Amazon prices, "
-        "sales volumes, FBA fees or supplier quotes."
+        "sales volumes, marketplace fees or supplier quotes."
     )
 
-    st.subheader("Search Open Food Facts")
-    st.caption("Search results are cached for up to one hour to reduce repeat requests.")
+    st.subheader("Public catalogue lookup (not supplier data)")
+    st.caption("This legacy food catalogue lookup is not used to estimate Amazon demand or supplier availability.")
     search_term = st.text_input(
         "Food product search",
         placeholder="e.g. oat biscuits, tomato soup, sparkling water"
@@ -207,7 +207,7 @@ elif page == "Data Sources":
             )
 
     st.divider()
-    st.subheader("Import a product dataset")
+    st.subheader("Import supplier or product dataset")
     uploaded = st.file_uploader("Upload a CSV file", type=["csv"])
     if uploaded is not None:
         try:
@@ -228,11 +228,11 @@ elif page == "Data Sources":
 # -----------------------------
 
 elif page == "Candidate Analysis":
-    st.title("Product Candidate Analysis")
+    st.title("Dropshipping Candidate Analysis")
     st.caption("Compare unit economics using figures and evidence that you supply.")
 
     st.info(
-        "This tool calculates from your inputs; it does not verify Amazon demand, "
+        "This tool calculates from your inputs; it does not verify marketplace demand, "
         "sales, competition, supplier claims or fee estimates. Missing inputs stay "
         "visible rather than being invented."
     )
@@ -241,7 +241,7 @@ elif page == "Candidate Analysis":
     st.download_button(
         "Download CSV template",
         data=template.to_csv(index=False).encode("utf-8"),
-        file_name="product_candidate_template.csv",
+        file_name="dropshipping_candidate_template.csv",
         mime="text/csv",
     )
 
@@ -304,20 +304,20 @@ elif page == "Candidate Analysis":
                     except Exception as exc:
                         st.error(f"Could not link the evidence register: {exc}")
                 st.caption(
-                    "Unit profit = selling price − product cost − Amazon fees − other unit costs. "
+                    "Unit profit = selling price − supplier cost − Marketplace fees − other unit costs. "
                     "Monthly profit is shown only where a monthly unit estimate was supplied."
                 )
 
                 display_columns = [
-                    "product", "selling_price", "product_cost", "amazon_fees",
+                    "product", "selling_price", "supplier_cost", "amazon_fees",
                     "other_unit_costs", "unit_profit", "margin_percent",
                     "monthly_units", "monthly_profit_estimate",
                     "break_even_selling_price", "validation_notes", "evidence_status", "evidence_url",
                 ]
                 display = analysed[display_columns].copy()
                 display.columns = [
-                    "Product", "Selling Price (£)", "Product Cost (£)",
-                    "Amazon Fees (£)", "Other Unit Costs (£)", "Unit Profit (£)",
+                    "Product", "Selling Price (£)", "Supplier Cost (£)",
+                    "Marketplace Fees (£)", "Other Unit Costs (£)", "Unit Profit (£)",
                     "Margin (%)", "Monthly Units (estimate)",
                     "Monthly Profit (estimate, £)", "Break-even Price (£)",
                     "Validation Notes", "Evidence Status", "Evidence URL",
@@ -327,7 +327,7 @@ elif page == "Candidate Analysis":
                 st.download_button(
                     "Download analysed candidates",
                     data=analysed.to_csv(index=False).encode("utf-8"),
-                    file_name="analysed_product_candidates.csv",
+                    file_name="analysed_dropshipping_candidates.csv",
                     mime="text/csv",
                 )
 
@@ -356,7 +356,7 @@ elif page == "Candidate Analysis":
 # -----------------------------
 
 elif page == "Evidence Register":
-    st.title("Product Research Evidence Register")
+    st.title("Dropshipping Research Evidence Register")
     st.caption("Keep observations, source links and dates together for later review.")
 
     st.info(
@@ -369,7 +369,7 @@ elif page == "Evidence Register":
     st.download_button(
         "Download evidence CSV template",
         data=template.to_csv(index=False).encode("utf-8"),
-        file_name="product_evidence_template.csv",
+        file_name="dropshipping_evidence_template.csv",
         mime="text/csv",
     )
 
@@ -395,7 +395,7 @@ elif page == "Evidence Register":
                 st.download_button(
                     "Download checked evidence register",
                     data=evidence.to_csv(index=False).encode("utf-8"),
-                    file_name="checked_product_evidence.csv",
+                    file_name="checked_dropshipping_evidence.csv",
                     mime="text/csv",
                 )
                 if not complete.all():
@@ -411,50 +411,54 @@ elif page == "Evidence Register":
 # -----------------------------
 
 elif page == "Profit Calculator":
-    st.title("Profit Calculator")
+    st.title("Dropshipping Profit Calculator")
+    st.caption("Model supplier-direct fulfilment using your own quotes and fee estimates.")
     c1, c2 = st.columns(2)
     with c1:
-        selling_price = st.number_input(
-            "Selling price (£)", min_value=0.01, value=24.99, step=0.50
-        )
-        product_cost = st.number_input(
-            "Product cost (£)", min_value=0.0, value=7.00, step=0.50
-        )
+        selling_price = st.number_input("Amazon selling price (£)", min_value=0.01, value=24.99, step=0.50)
+        supplier_cost = st.number_input("Supplier product cost (£)", min_value=0.0, value=7.00, step=0.50)
+        supplier_delivery = st.number_input("Supplier delivery / fulfilment cost (£)", min_value=0.0, value=2.50, step=0.25)
     with c2:
-        fees = st.number_input(
-            "Estimated fees (£)", min_value=0.0, value=5.50, step=0.50
-        )
-        monthly_sales = st.number_input(
-            "Estimated monthly sales", min_value=0, value=100, step=10
-        )
+        marketplace_fees = st.number_input("Amazon marketplace fees (£)", min_value=0.0, value=3.75, step=0.25)
+        returns_allowance = st.number_input("Returns / refund allowance per order (£)", min_value=0.0, value=1.00, step=0.25)
+        other_costs = st.number_input("Other per-order costs (£)", min_value=0.0, value=0.0, step=0.25)
+    monthly_orders = st.number_input("Illustrative monthly orders (not a sales forecast)", min_value=0, value=30, step=5)
 
-    profit = selling_price - product_cost - fees
+    total_cost = supplier_cost + supplier_delivery + marketplace_fees + returns_allowance + other_costs
+    profit = selling_price - total_cost
     margin = profit / selling_price * 100
-    monthly_profit = profit * monthly_sales
+    monthly_profit = profit * monthly_orders
 
     st.divider()
     c1, c2, c3 = st.columns(3)
-    c1.metric("Unit profit", f"£{profit:,.2f}")
-    c2.metric("Margin", f"{margin:.1f}%")
-    c3.metric("Monthly profit", f"£{monthly_profit:,.2f}")
+    c1.metric("Estimated profit per order", f"£{profit:,.2f}")
+    c2.metric("Estimated margin", f"{margin:.1f}%")
+    c3.metric("Illustrative monthly profit", f"£{monthly_profit:,.2f}")
 
+    st.write("**Per-order cost breakdown**")
+    st.dataframe(pd.DataFrame([
+        {"Cost": "Supplier product", "Amount (£)": supplier_cost},
+        {"Cost": "Supplier delivery / fulfilment", "Amount (£)": supplier_delivery},
+        {"Cost": "Amazon marketplace fees", "Amount (£)": marketplace_fees},
+        {"Cost": "Returns / refund allowance", "Amount (£)": returns_allowance},
+        {"Cost": "Other costs", "Amount (£)": other_costs},
+    ]), use_container_width=True, hide_index=True)
     if profit < 0:
-        st.error("This hypothetical product makes a loss.")
+        st.error("These assumptions produce a loss per order.")
     elif profit == 0:
-        st.warning("This product breaks even.")
+        st.warning("These assumptions break even before any unlisted overheads or taxes.")
     else:
-        st.success("Positive estimated unit profit.")
-    st.caption(
-        "Simplified estimates. Other expenses, taxes, returns and actual fulfilment fees are excluded."
-    )
+        st.success("Positive estimated per-order profit before unlisted overheads and taxes.")
+    st.caption("All figures are user-entered assumptions, not verified supplier quotes, Amazon fees or demand. Monthly orders are an illustration, not a forecast. Include VAT, refunds, chargebacks, currency conversion and other applicable costs where relevant.")
 
 # -----------------------------
 # INVENTORY SIMULATOR
 # -----------------------------
 
-elif page == "Inventory Simulator":
-    st.title("Inventory Simulator")
-    st.selectbox("Select product", products["Product"].tolist())
+elif page == "Supplier Fulfilment Monitor":
+    st.title("Supplier Fulfilment Monitor")
+    st.info("Live supplier stock and order-status integrations are not connected yet. This page is a planning placeholder; it does not place orders or confirm supplier inventory.")
+    st.selectbox("Select sample product", products["Product"].tolist())
     stock = st.number_input("Current stock", min_value=0, value=100, step=10)
     daily_sales = st.number_input(
         "Estimated daily sales", min_value=0.0, value=4.0, step=0.5
@@ -473,4 +477,4 @@ elif page == "Inventory Simulator":
         st.info("Enter a daily sales estimate above zero.")
 
 st.divider()
-st.caption("Amazon FBA Intelligence | Research and simulation platform")
+st.caption("Amazon Dropshipping Intelligence | Research and simulation platform")
