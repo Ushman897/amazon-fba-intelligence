@@ -6,7 +6,7 @@ from product_discovery import analyse_discovery, discovery_template
 from data_sources import import_products_csv
 from candidate_analysis import analyse_candidates, candidate_template
 from evidence_register import analyse_evidence, evidence_template, summarise_evidence
-from supplier_analysis import analyse_supplier_offers, supplier_template
+from supplier_analysis import analyse_supplier_offers, match_supplier_offers_to_candidates, supplier_template
 
 
 st.set_page_config(
@@ -397,6 +397,40 @@ elif page == "Supplier Offer Review":
                     "Completeness check only: this does not verify suppliers, confirm blind "
                     "shipping, check live inventory or establish policy compliance."
                 )
+
+                st.divider()
+                st.subheader("Match offers to product candidates")
+                st.caption(
+                    "Upload a candidate CSV with Product, Selling Price, Marketplace Fees and "
+                    "Other Unit Costs. Matching uses exact product names (ignoring case and "
+                    "surrounding spaces); unmatched or differently named items are not guessed."
+                )
+                candidate_match_file = st.file_uploader(
+                    "Upload candidate economics CSV",
+                    type=["csv"],
+                    key="supplier_candidate_match_csv",
+                )
+                if candidate_match_file is not None:
+                    try:
+                        candidate_rows = pd.read_csv(candidate_match_file)
+                        matched = match_supplier_offers_to_candidates(candidate_rows, pd.read_csv(uploaded_offers))
+                        if matched.empty:
+                            st.info("No exact product-name matches were found.")
+                        else:
+                            st.dataframe(matched, use_container_width=True, hide_index=True)
+                            st.caption(
+                                "Estimated unit profit uses the candidate's supplied selling price, "
+                                "marketplace fees and other costs plus each supplier's stated product "
+                                "and delivery costs. It is not a verified profit figure."
+                            )
+                            st.download_button(
+                                "Download matched supplier economics",
+                                data=matched.to_csv(index=False).encode("utf-8"),
+                                file_name="matched_supplier_economics.csv",
+                                mime="text/csv",
+                            )
+                    except Exception as exc:
+                        st.error(f"Could not match these files: {exc}")
         except Exception as exc:
             st.error(f"Could not review this supplier CSV: {exc}")
 
