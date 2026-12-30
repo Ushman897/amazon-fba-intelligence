@@ -90,14 +90,22 @@ def analyse_supplier_offers(frame: pd.DataFrame) -> pd.DataFrame:
         stock_text = row["stock_status"].casefold()
         if not stock_text:
             problems.append("Stock status not supplied")
-        elif any(term in stock_text for term in ("out of stock", "unavailable", "discontinued")):
+        elif any(term in stock_text for term in (
+            "out of stock", "out-of-stock", "outofstock", "sold out",
+            "unavailable", "discontinued", "not available", "no stock",
+        )):
             problems.append("Supplier reports this item is unavailable")
         elif any(term in stock_text for term in ("unknown", "not checked", "pending", "unconfirmed", "not supplied")):
             problems.append("Stock availability is not confirmed")
         terms_text = row["dropshipping_terms"].casefold()
         if not terms_text:
             problems.append("Dropshipping terms not supplied")
-        elif any(term in terms_text for term in ("not available", "not offered", "not supported", "no dropshipping", "unconfirmed", "unknown", "not checked")):
+        elif any(term in terms_text for term in (
+            "not available", "unavailable", "not offered", "not supported",
+            "no dropshipping", "no drop shipping", "does not offer",
+            "doesn't offer", "not permitted", "prohibited", "unconfirmed",
+            "unknown", "not checked",
+        )):
             problems.append("Supplier dropshipping terms are not confirmed as available")
         if not row["blind_shipping_confirmed"]: problems.append("Neutral/blind shipping not confirmed")
         if not _valid_http_url(row["returns_policy_url"]): problems.append("Missing or invalid returns-policy URL")
