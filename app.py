@@ -3,6 +3,7 @@ import pandas as pd
 import plotly.express as px
 
 from product_discovery import analyse_discovery, discovery_template
+from trend_analysis import analyse_trends, trends_template
 from data_sources import import_products_csv
 from candidate_analysis import analyse_candidates, candidate_template
 from evidence_register import analyse_evidence, evidence_template, summarise_evidence
@@ -25,6 +26,7 @@ page = st.sidebar.radio(
     [
         "Dashboard",
         "Product Discovery",
+        "Search Interest Trends",
         "Data Sources",
         "Candidate Analysis",
         "Evidence Register",
@@ -100,6 +102,49 @@ elif page == "Product Discovery":
                 )
         except Exception as exc:
             st.error(f"Could not analyse these product observations: {exc}")
+
+
+# -----------------------------
+# SEARCH INTEREST TRENDS
+# -----------------------------
+
+elif page == "Search Interest Trends":
+    st.title("Search Interest Trends")
+    st.caption("Analyse manually exported Google Trends data. This is a research signal, not marketplace sales evidence.")
+    st.info(
+        "Google Trends reports relative search interest (indexed 0–100), not absolute search counts. "
+        "A rising line does not prove that a product sells on Amazon or that it is commercially viable."
+    )
+    st.markdown(
+        "[Open Google Trends](https://trends.google.com/trends/) and export an interest-over-time chart as CSV. "
+        "Use the normalised template below to record the dates and index values."
+    )
+    trend_template = trends_template()
+    st.download_button(
+        "Download search-interest CSV template",
+        data=trend_template.to_csv(index=False).encode("utf-8"),
+        file_name="search_interest_template.csv",
+        mime="text/csv",
+    )
+    trend_upload = st.file_uploader(
+        "Upload normalised search-interest CSV", type=["csv"], key="search_interest_csv",
+        help="Required: keyword, observed_at, interest_index. Optional: region, source_url.",
+    )
+    if trend_upload is not None:
+        try:
+            trend_results = analyse_trends(pd.read_csv(trend_upload))
+            if trend_results.empty:
+                st.warning("No keyword observations were found.")
+            else:
+                st.dataframe(trend_results, use_container_width=True, hide_index=True)
+                st.download_button(
+                    "Download trend analysis",
+                    data=trend_results.to_csv(index=False).encode("utf-8"),
+                    file_name="search_interest_analysis.csv",
+                    mime="text/csv",
+                )
+        except Exception as exc:
+            st.error(f"Could not analyse search-interest observations: {exc}")
 
 # -----------------------------
 # DATA SOURCES
