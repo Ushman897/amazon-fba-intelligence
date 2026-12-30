@@ -94,6 +94,14 @@ def analyse_candidates(frame: pd.DataFrame) -> pd.DataFrame:
         result["selling_price"] * 0.95 - result["product_cost"] * 1.10
         - result["amazon_fees"] - result["other_unit_costs"]
     ).where(valid_economics)
+    result["downside_scenario_status"] = result["unit_profit_combined_downside"].map(
+        lambda value: (
+            "Not assessed — incomplete or invalid inputs" if pd.isna(value)
+            else "Positive in combined stress scenario" if value > 0
+            else "Break-even in combined stress scenario" if value == 0
+            else "Negative in combined stress scenario"
+        )
+    )
     result["monthly_profit_estimate"] = (
         result["unit_profit"] * result["monthly_units"]
     ).where(monthly_units_valid)
