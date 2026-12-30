@@ -6,6 +6,7 @@ from research_engine import generate_sample_products
 from data_sources import search_open_food_facts, import_products_csv
 from candidate_analysis import analyse_candidates, candidate_template
 from evidence_register import analyse_evidence, evidence_template, summarise_evidence
+from supplier_analysis import analyse_supplier_offers, supplier_template
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -80,7 +81,7 @@ page = st.sidebar.radio(
         "Candidate Analysis",
         "Evidence Register",
         "Profit Calculator",
-        "Supplier Fulfilment Monitor"
+        "Supplier Offer Review"
     ]
 )
 st.sidebar.caption("Dropshipping research workspace — no live marketplace or supplier connection yet.")
@@ -455,26 +456,47 @@ elif page == "Profit Calculator":
 # INVENTORY SIMULATOR
 # -----------------------------
 
-elif page == "Supplier Fulfilment Monitor":
-    st.title("Supplier Fulfilment Monitor")
-    st.info("Live supplier stock and order-status integrations are not connected yet. This page is a planning placeholder; it does not place orders or confirm supplier inventory.")
-    st.selectbox("Select sample product", products["Product"].tolist())
-    stock = st.number_input("Current stock", min_value=0, value=100, step=10)
-    daily_sales = st.number_input(
-        "Estimated daily sales", min_value=0.0, value=4.0, step=0.5
+elif page == "Supplier Offer Review":
+    st.title("Supplier Offer Review")
+    st.caption("Compare supplier offers from CSVs you are authorised to use. No supplier is contacted and stock is not checked live.")
+    st.info(
+        "A completed record is not an approved supplier. Independently confirm the supplier's "
+        "identity, current stock and prices, delivery destination, packaging, returns process, "
+        "invoices and Amazon policy compliance before any real business use."
     )
+    template = supplier_template()
+    st.download_button(
+        "Download supplier-offer CSV template",
+        data=template.to_csv(index=False).encode("utf-8"),
+        file_name="supplier_offer_template.csv",
+        mime="text/csv",
+    )
+    uploaded_offers = st.file_uploader(
+        "Upload supplier offers CSV", type=["csv"], key="supplier_offers_csv",
+        help="Use one row per supplier and product offer. Never include passwords or API keys.",
+    )
+    if uploaded_offers is not None:
+        try:
+            offers = analyse_supplier_offers(pd.read_csv(uploaded_offers))
+            if offers.empty:
+                st.warning("No supplier offers were found.")
+            else:
+                ready = int(offers["review_status"].eq("Ready for manual verification").sum())
+                st.metric("Offers with basic fields supplied", f"{ready}/{len(offers)}")
+                st.dataframe(offers, use_container_width=True, hide_index=True)
+                st.download_button(
+                    "Download reviewed supplier offers",
+                    data=offers.to_csv(index=False).encode("utf-8"),
+                    file_name="reviewed_supplier_offers.csv",
+                    mime="text/csv",
+                )
+                st.warning(
+                    "Completeness check only: this does not verify suppliers, confirm blind "
+                    "shipping, check live inventory or establish policy compliance."
+                )
+        except Exception as exc:
+            st.error(f"Could not review this supplier CSV: {exc}")
 
-    if daily_sales > 0:
-        days_remaining = stock / daily_sales
-        st.metric("Estimated days of stock remaining", f"{days_remaining:.1f} days")
-        if days_remaining < 7:
-            st.warning("Simulated stock alert.")
-        elif days_remaining < 30:
-            st.info("Monitor simulated inventory.")
-        else:
-            st.success("Simulated stock level looks sufficient.")
-    else:
-        st.info("Enter a daily sales estimate above zero.")
 
 st.divider()
 st.caption("Amazon Dropshipping Intelligence | Research and workflow platform")
