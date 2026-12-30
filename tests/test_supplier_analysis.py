@@ -209,6 +209,11 @@ class SupplierAnalysisTests(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(result.loc[0, "landed_supplier_cost"], 10.50)
         self.assertEqual(result.loc[0, "estimated_unit_profit"], 9.50)
+        self.assertEqual(result.loc[0, "destination"], "United Kingdom")
+        self.assertEqual(result.loc[0, "estimated_dispatch_days"], 3)
+        self.assertTrue(result.loc[0, "blind_shipping_confirmed"])
+        self.assertEqual(result.loc[0, "supplier_evidence_freshness"], "Fresh (0–7 days)")
+        self.assertEqual(result.loc[0, "supplier_review_status"], "Ready for manual verification")
 
     def test_stale_supplier_offer_does_not_produce_profit_estimate(self):
         candidates = pd.DataFrame([{
@@ -260,6 +265,21 @@ class SupplierAnalysisTests(unittest.TestCase):
         }])
         result = match_supplier_offers_to_candidates(candidates, offers)
         self.assertTrue(pd.isna(result.loc[0, "estimated_unit_profit"]))
+
+    def test_malformed_supplier_url_port_is_rejected(self):
+        frame = pd.DataFrame([{
+            "supplier_name": "Supplier", "product": "Item",
+            "product_url": "https://supplier.example:bad/item",
+            "wholesale_price": 5, "shipping_cost": 2, "destination": "UK",
+            "estimated_dispatch_days": 2, "stock_status": "In stock",
+            "dropshipping_terms": "Direct fulfilment stated",
+            "blind_shipping_confirmed": "yes",
+            "returns_policy_url": "https://supplier.example/returns",
+            "observed_at": "2026-12-30", "source_url": "https://supplier.example/item",
+        }])
+        result = analyse_supplier_offers(frame).iloc[0]
+        self.assertEqual(result["review_status"], "Needs review")
+        self.assertIn("invalid product URL", result["review_notes"])
 
     def test_non_exact_product_names_are_not_matched(self):
         candidates = pd.DataFrame([{"product": "Desk organiser"}])
