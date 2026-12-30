@@ -40,10 +40,28 @@ def analyse_candidates(frame: pd.DataFrame) -> pd.DataFrame:
         result[column] = pd.to_numeric(result[column], errors="coerce")
 
     required_cost_columns = ["selling_price", "product_cost", "amazon_fees", "other_unit_costs"]
-    result["inputs_complete"] = result[required_cost_columns].notna().all(axis=1)
+    costs_present = result[required_cost_columns].notna().all(axis=1)
+    price_valid = result["selling_price"].gt(0)
+    costs_non_negative = result[["product_cost", "amazon_fees", "other_unit_costs"]].ge(0).all(axis=1)
+    monthly_units_valid = result["monthly_units"].isna() | result["monthly_units"].ge(0)
+    result["inputs_complete"] = costs_present & price_valid & costs_non_negative & monthly_units_valid
 
-    # Missing fees/costs must not silently become zero: retain missingness in
-    # the calculations and only calculate profit when every required input exists.
+    validation_notes = []
+    for index in result.index:
+        notes = []
+        if not costs_present.loc[index]:
+            notes.append("Missing one or more required cost inputs")
+        if costs_present.loc[index] and not price_valid.loc[index]:
+            notes.append("Selling price must be greater than zero")
+        if costs_present.loc[index] and not costs_non_negative.loc[index]:
+            notes.append("Costs cannot be negative")
+        if not monthly_units_valid.loc[index]:
+            notes.append("Monthly units cannot be negative")
+        validation_notes.append("; ".join(notes) if notes else "Inputs passed basic checks")
+    result["validation_notes"] = validation_notes
+
+    # Missing or invalid inputs must not silently become zero: retain missingness
+    # and only calculate profit when every required input passes basic checks.
     result["unit_profit"] = (
         result["selling_price"] - result["product_cost"]
         - result["amazon_fees"] - result["other_unit_costs"]
