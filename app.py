@@ -3,6 +3,8 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 
+from research_engine import generate_sample_products
+
 st.set_page_config(
     page_title="Amazon FBA Intelligence",
     page_icon="📦",
@@ -10,7 +12,7 @@ st.set_page_config(
 )
 
 # -----------------------------
-# SAMPLE DATA
+# DATA
 # -----------------------------
 
 if "products" not in st.session_state:
@@ -40,10 +42,6 @@ if "products" not in st.session_state:
 
 products = st.session_state.products.copy()
 
-# -----------------------------
-# CALCULATIONS
-# -----------------------------
-
 products["Profit Per Unit (£)"] = (
     products["Selling Price (£)"]
     - products["Product Cost (£)"]
@@ -67,10 +65,17 @@ products["Margin (%)"] = (
 )
 
 # -----------------------------
+# RESEARCH DATA
+# -----------------------------
+
+research = generate_sample_products()
+
+# -----------------------------
 # SIDEBAR
 # -----------------------------
 
 st.sidebar.title("FBA Intelligence")
+
 page = st.sidebar.radio(
     "Navigation",
     [
@@ -97,12 +102,12 @@ if page == "Dashboard":
     total_units = products["Estimated Monthly Sales"].sum()
     average_margin = products["Margin (%)"].mean()
 
-    col1, col2, col3, col4 = st.columns(4)
+    c1, c2, c3, c4 = st.columns(4)
 
-    col1.metric("Monthly Revenue", f"£{total_revenue:,.2f}")
-    col2.metric("Monthly Profit", f"£{total_profit:,.2f}")
-    col3.metric("Estimated Units", f"{total_units:,}")
-    col4.metric("Average Margin", f"{average_margin:.1f}%")
+    c1.metric("Monthly Revenue", f"£{total_revenue:,.2f}")
+    c2.metric("Monthly Profit", f"£{total_profit:,.2f}")
+    c3.metric("Estimated Units", f"{total_units:,}")
+    c4.metric("Average Margin", f"{average_margin:.1f}%")
 
     st.divider()
 
@@ -112,7 +117,6 @@ if page == "Dashboard":
         products,
         x="Product",
         y="Monthly Profit (£)",
-        title="Estimated Monthly Profit",
         text_auto=".2f"
     )
 
@@ -132,34 +136,99 @@ if page == "Dashboard":
 
 elif page == "Product Research":
 
-    st.title("Product Research")
-    st.caption("Compare hypothetical product opportunities.")
+    st.title("Product Research Engine")
 
-    st.info(
-        "These are fictional examples. No live market demand "
-        "or Amazon sales data is being retrieved."
+    st.caption(
+        "Automatically evaluates hypothetical product opportunities."
     )
 
+    st.info(
+        "All figures are fictional demonstration data, "
+        "not verified Amazon market information."
+    )
+
+    ranked = research.sort_values(
+        "score",
+        ascending=False
+    ).reset_index(drop=True)
+
+    st.subheader("Opportunity rankings")
+
+    for _, product in ranked.iterrows():
+
+        with st.container(border=True):
+
+            st.markdown(f"### {product['product']}")
+
+            col1, col2, col3, col4 = st.columns(4)
+
+            col1.metric("Opportunity score", f"{product['score']}/100")
+            col2.metric("Unit profit", f"£{product['profit_per_unit']:.2f}")
+            col3.metric("Margin", f"{product['margin']:.1f}%")
+            col4.metric("Monthly profit", f"£{product['monthly_profit']:,.2f}")
+
+            st.progress(int(product["score"]))
+
+            st.write(f"**Assessment:** {product['rating']}")
+
+            st.write(
+                f"Competition: {product['competition']}/100 | "
+                f"Demand indicator: {product['demand']}/100 | "
+                f"Risk: {product['risk']}/100"
+            )
+
+    st.divider()
+
+    st.subheader("Full research comparison")
+
+    display = ranked[
+        [
+            "product",
+            "selling_price",
+            "profit_per_unit",
+            "margin",
+            "monthly_sales",
+            "monthly_profit",
+            "competition",
+            "demand",
+            "risk",
+            "score",
+            "rating"
+        ]
+    ].copy()
+
+    display.columns = [
+        "Product",
+        "Selling Price (£)",
+        "Unit Profit (£)",
+        "Margin (%)",
+        "Monthly Sales",
+        "Monthly Profit (£)",
+        "Competition",
+        "Demand",
+        "Risk",
+        "Score",
+        "Assessment"
+    ]
+
     st.dataframe(
-        products.sort_values(
-            "Monthly Profit (£)",
-            ascending=False
-        ),
+        display,
         use_container_width=True,
         hide_index=True
     )
 
-    st.subheader("Highest estimated profit")
+    st.subheader("Opportunity score comparison")
 
-    best_product = products.loc[
-        products["Monthly Profit (£)"].idxmax()
-    ]
-
-    st.success(
-        f"{best_product['Product']} — "
-        f"£{best_product['Monthly Profit (£)']:,.2f} "
-        "estimated monthly profit."
+    chart = px.bar(
+        ranked,
+        x="product",
+        y="score",
+        text="score",
+        title="Hypothetical product scores",
+        range_y=[0, 100]
     )
+
+    st.plotly_chart(chart, use_container_width=True)
 
 # -----------------------------
 # PROFIT CALCULATOR
@@ -168,11 +237,11 @@ elif page == "Product Research":
 elif page == "Profit Calculator":
 
     st.title("Profit Calculator")
-    st.caption("Test different hypothetical product economics.")
 
-    col1, col2 = st.columns(2)
+    c1, c2 = st.columns(2)
 
-    with col1:
+    with c1:
+
         selling_price = st.number_input(
             "Selling price (£)",
             min_value=0.01,
@@ -187,8 +256,9 @@ elif page == "Profit Calculator":
             step=0.50
         )
 
-    with col2:
-        estimated_fees = st.number_input(
+    with c2:
+
+        fees = st.number_input(
             "Estimated fees (£)",
             min_value=0.0,
             value=5.50,
@@ -202,30 +272,28 @@ elif page == "Profit Calculator":
             step=10
         )
 
-    profit = selling_price - product_cost - estimated_fees
-
-    margin = (profit / selling_price) * 100
-
+    profit = selling_price - product_cost - fees
+    margin = profit / selling_price * 100
     monthly_profit = profit * monthly_sales
 
     st.divider()
 
     c1, c2, c3 = st.columns(3)
 
-    c1.metric("Profit per unit", f"£{profit:,.2f}")
-    c2.metric("Profit margin", f"{margin:.1f}%")
+    c1.metric("Unit profit", f"£{profit:,.2f}")
+    c2.metric("Margin", f"{margin:.1f}%")
     c3.metric("Monthly profit", f"£{monthly_profit:,.2f}")
 
     if profit < 0:
-        st.error("This hypothetical product makes a loss per unit.")
+        st.error("This hypothetical product makes a loss.")
     elif profit == 0:
-        st.warning("This product breaks even before other expenses.")
+        st.warning("This product breaks even.")
     else:
-        st.success("This product has positive estimated unit profit.")
+        st.success("Positive estimated unit profit.")
 
     st.caption(
-        "Simplified estimates only. Other expenses, taxes, "
-        "returns and actual fulfilment fees are not included."
+        "Simplified estimates. Other expenses, taxes, returns "
+        "and actual fulfilment fees are excluded."
     )
 
 # -----------------------------
@@ -235,7 +303,6 @@ elif page == "Profit Calculator":
 elif page == "Inventory Simulator":
 
     st.title("Inventory Simulator")
-    st.caption("Experiment with hypothetical stock levels.")
 
     product_name = st.selectbox(
         "Select product",
@@ -257,6 +324,7 @@ elif page == "Inventory Simulator":
     )
 
     if daily_sales > 0:
+
         days_remaining = stock / daily_sales
 
         st.metric(
@@ -265,9 +333,9 @@ elif page == "Inventory Simulator":
         )
 
         if days_remaining < 7:
-            st.warning("Simulated stock alert: less than 7 days remaining.")
+            st.warning("Simulated stock alert.")
         elif days_remaining < 30:
-            st.info("Simulated stock notice: monitor inventory.")
+            st.info("Monitor simulated inventory.")
         else:
             st.success("Simulated stock level looks sufficient.")
 
@@ -277,6 +345,6 @@ elif page == "Inventory Simulator":
 st.divider()
 
 st.caption(
-    "Amazon FBA Intelligence | Phase 1 | "
-    "Educational business simulator"
+    "Amazon FBA Intelligence | Product Research Engine | "
+    "Educational simulation"
 )
