@@ -121,6 +121,7 @@ elif page == "Product Discovery":
                         )
                     except Exception as exc:
                         st.error(f"Could not attach search-interest context: {exc}")
+                st.caption("Signal-source coverage counts correctly formatted price, demand and competition URLs (0–3). It does not assess whether a source is independent, authoritative or accurate.")
                 st.dataframe(candidates.sort_values("triage_score", ascending=False, na_position="last"), use_container_width=True, hide_index=True)
                 st.download_button(
                     "Download product triage results",
