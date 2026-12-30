@@ -70,6 +70,67 @@ def analyse_trends(frame: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(output, columns=columns)
 
 
+def parse_google_trends_export(frame: pd.DataFrame, source_url: str = "https://trends.google.com/trends/") -> pd.DataFrame:
+    """Convert a raw Google Trends CSV (read with header=None) into long-form observations.
+
+    Google Trends exports commonly contain a metadata row, then a header such as
+    'Week,search term' or 'Date,term A,term B'. The parser locates that header
+    rather than assuming a fixed number of metadata rows.
+    """
+    if frame is None or frame.empty:
+        return trends_template()
+
+    raw = frame.copy().fillna("")
+    header_index = None
+    for index, row in raw.iterrows():
+        first = str(row.iloc[0]).strip().casefold()
+        if first in {"week", "date", "month", "day"} and len(row) > 1:
+            header_index = index
+            break
+    if header_index is None:
+        raise ValueError(
+            "Could not find a Google Trends date header. Export the Interest over time CSV "
+            "and upload the original file without editing it."
+        )
+
+    headers = [str(value).strip() for value in raw.iloc[header_index].tolist()]
+    if len(headers) < 2 or not headers[0]:
+        raise ValueError("The Google Trends CSV does not contain any search-term columns.")
+
+    body = raw.iloc[header_index + 1:].copy()
+    body.columns = headers
+    date_column = headers[0]
+    terms = [term for term in headers[1:] if term]
+    if not terms:
+        raise ValueError("No search terms were found in the Google Trends CSV.")
+
+    records = []
+    for _, row in body.iterrows():
+        observed_at = str(row.get(date_column, "")).strip()
+        if not observed_at:
+            continue
+        for term in terms:
+            raw_value = str(row.get(term, "")).strip()
+            if not raw_value or raw_value.casefold() in {"<1", "not enough data"}:
+                continue
+            records.append({
+                "keyword": term,
+                "observed_at": observed_at,
+                "interest_index": raw_value,
+                "region": "Worldwide / export setting",
+                "source_url": source_url,
+            })
+
+    if not records:
+        raise ValueError("The Google Trends CSV contained no usable dated interest values.")
+    result = pd.DataFrame(records, columns=TEMPLATE_COLUMNS)
+    result["interest_index"] = pd.to_numeric(result["interest_index"], errors="coerce")
+    result = result.dropna(subset=["interest_index"])
+    if result.empty:
+        raise ValueError("The Google Trends CSV contained no numeric interest values.")
+    return result
+
+
 def attach_trend_signals(candidates: pd.DataFrame, trend_summary: pd.DataFrame) -> pd.DataFrame:
     """Attach trend summaries by exact normalised keyword; never changes candidate scores."""
     output = candidates.copy()
