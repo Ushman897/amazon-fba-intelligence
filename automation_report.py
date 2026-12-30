@@ -15,23 +15,55 @@ INBOX = ROOT / "data" / "inbox"
 OUT = ROOT / "reports" / "automation_status.json"
 
 
+SCHEMAS = {
+    "product_discovery": {"product", "selling_price", "supplier_cost", "observed_at"},
+    "supplier_offers": {"supplier_name", "product", "wholesale_price", "shipping_cost"},
+    "search_trends": {"keyword", "observed_at", "interest_index"},
+}
+
+
+def classify_headers(headers: list[str]) -> dict:
+    normalised = {str(header).strip().lower().replace(" ", "_") for header in headers}
+    for name, required in SCHEMAS.items():
+        if required.issubset(normalised):
+            return {"schema_type": name, "missing_required_columns": []}
+    name, required = max(SCHEMAS.items(), key=lambda item: len(item[1] & normalised))
+    if normalised & required:
+        return {"schema_type": name, "missing_required_columns": sorted(required - normalised)}
+    return {"schema_type": "unrecognised", "missing_required_columns": []}
+
+
 def inspect_csv(path: Path) -> dict:
     try:
         with path.open("r", encoding="utf-8-sig", newline="") as handle:
             reader = csv.reader(handle)
             headers = next(reader, [])
             rows = sum(1 for _ in reader)
+        schema = classify_headers(headers)
+        warnings = []
+        if not headers:
+            warnings.append("CSV has no header row")
+        if rows == 0:
+            warnings.append("CSV contains no data rows")
+        if schema["missing_required_columns"]:
+            warnings.append("Missing expected columns: " + ", ".join(schema["missing_required_columns"]))
+        if schema["schema_type"] == "unrecognised":
+            warnings.append("Header does not match a known research template")
         return {
             "file": str(path.relative_to(ROOT)),
             "headers": headers,
             "data_rows": rows,
             "readable": True,
-            "note": "File inventoried only; source claims are not independently verified.",
+            **schema,
+            "warnings": warnings,
+            "note": "File structure checked only; source claims are not independently verified.",
         }
     except (OSError, UnicodeError, csv.Error) as exc:
         return {
             "file": str(path.relative_to(ROOT)),
             "readable": False,
+            "schema_type": "unreadable",
+            "warnings": ["File could not be parsed"],
             "error": str(exc),
         }
 
@@ -41,6 +73,7 @@ def main() -> None:
     inspected = [inspect_csv(path) for path in files]
     readable = sum(1 for item in inspected if item.get("readable"))
     rows = sum(item.get("data_rows", 0) for item in inspected)
+    usable = sum(1 for item in inspected if item.get("readable") and item.get("data_rows", 0) > 0 and item.get("schema_type") in SCHEMAS and not item.get("missing_required_columns"))
     status = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "status": "ready_for_review" if readable else "waiting_for_research_data",
@@ -48,6 +81,7 @@ def main() -> None:
         "data_directory": "data/inbox",
         "csv_files_found": len(files),
         "readable_csv_files": readable,
+        "structurally_usable_csv_files": usable,
         "total_data_rows": rows,
         "files": inspected,
         "limitations": [
@@ -57,9 +91,9 @@ def main() -> None:
             "This report does not create listings, place orders, change prices or contact customers.",
         ],
         "next_step": (
-            "Add properly sourced CSV observations to data/inbox for inventory checks."
-            if readable
-            else "Add sourced research CSV files to data/inbox; no opportunity is inferred when data is absent."
+            "Review warnings and independently verify the evidence in structurally usable files."
+            if usable
+            else "Add non-empty CSV files matching a research template; no opportunity is inferred from absent or unrecognised data."
         ),
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
