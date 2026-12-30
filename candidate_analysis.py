@@ -53,7 +53,9 @@ def analyse_candidates(frame: pd.DataFrame) -> pd.DataFrame:
     result["break_even_selling_price"] = (
         result["product_cost"] + result["amazon_fees"] + result["other_unit_costs"]
     )
-    result["inputs_complete"] = result[["selling_price", "product_cost"]].notna().all(axis=1)
+    result["inputs_complete"] = result[
+        ["selling_price", "product_cost", "amazon_fees", "other_unit_costs"]
+    ].notna().all(axis=1)
     result["evidence_url"] = result["evidence_url"].fillna("").astype(str).str.strip()
     result["evidence_status"] = result["evidence_url"].map(
         lambda value: "Source supplied — verify independently" if value else "No source link supplied"
