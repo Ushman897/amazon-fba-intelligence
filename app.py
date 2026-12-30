@@ -2,7 +2,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 
-from research_engine import generate_sample_products
+from product_discovery import analyse_discovery, discovery_template
 from data_sources import import_products_csv
 from candidate_analysis import analyse_candidates, candidate_template
 from evidence_register import analyse_evidence, evidence_template, summarise_evidence
@@ -24,7 +24,7 @@ page = st.sidebar.radio(
     "Navigation",
     [
         "Dashboard",
-        "Dropshipping Research",
+        "Product Discovery",
         "Data Sources",
         "Candidate Analysis",
         "Evidence Register",
@@ -61,50 +61,45 @@ if page == "Dashboard":
 # PRODUCT RESEARCH
 # -----------------------------
 
-elif page == "Dropshipping Research":
-    st.title("Dropshipping Product Research")
-    st.caption("Demonstration-only sample products. No live marketplace demand, sales or supplier pricing is connected.")
-    st.warning(
-        "The current sample rankings are fictional. Do not use them to choose products, "
-        "estimate demand or commit money. Real supplier and marketplace data integrations are not connected."
+elif page == "Product Discovery":
+    st.title("Evidence-led Product Discovery")
+    st.caption("Import observations from sources you are authorised to use. No demand or sales data is fetched automatically.")
+    st.info(
+        "This page does not discover live Amazon trends. It analyses observations you supply, "
+        "keeps missing evidence visible and applies a transparent triage formula. Estimates "
+        "must be checked against their original sources."
     )
-
-    ranked = research.sort_values("score", ascending=False).reset_index(drop=True)
-    st.subheader("Illustrative opportunity rankings")
-
-    for _, product in ranked.iterrows():
-        with st.container(border=True):
-            st.markdown(f"### {product['product']}")
-            c1, c2, c3, c4 = st.columns(4)
-            c1.metric("Illustrative score", f"{product['score']}/100")
-            c2.metric("Unit profit", f"£{product['profit_per_unit']:.2f}")
-            c3.metric("Margin", f"{product['margin']:.1f}%")
-            c4.metric("Illustrative monthly profit", f"£{product['monthly_profit']:,.2f}")
-            st.progress(int(product["score"]))
-            st.write(f"**Sample assessment:** {product['rating']}")
-            st.write(
-                f"Sample competition input: {product['competition']}/100 | "
-                f"Sample demand input: {product['demand']}/100 | "
-                f"Sample risk input: {product['risk']}/100"
-            )
-
-    st.subheader("Comparison")
-    display = ranked[
-        ["product", "selling_price", "profit_per_unit", "margin",
-         "monthly_sales", "monthly_profit", "competition", "demand", "risk", "score"]
-    ].copy()
-    display.columns = [
-        "Product", "Selling Price (£)", "Unit Profit (£)", "Margin (%)",
-        "Sample Monthly Sales", "Sample Monthly Profit (£)",
-        "Sample Competition", "Sample Demand", "Sample Risk", "Illustrative Score"
-    ]
-    st.dataframe(display, use_container_width=True, hide_index=True)
-
-    chart = px.bar(
-        ranked, x="product", y="score", text="score",
-        title="Illustrative scores only", range_y=[0, 100]
+    template = discovery_template()
+    st.download_button(
+        "Download product discovery CSV template",
+        data=template.to_csv(index=False).encode("utf-8"),
+        file_name="product_discovery_template.csv",
+        mime="text/csv",
     )
-    st.plotly_chart(chart, use_container_width=True)
+    uploaded_discovery = st.file_uploader(
+        "Upload product observations CSV", type=["csv"], key="product_discovery_csv",
+        help="One row per product. Include source URL and observation date. Never upload credentials.",
+    )
+    if uploaded_discovery is not None:
+        try:
+            candidates = analyse_discovery(pd.read_csv(uploaded_discovery))
+            if candidates.empty:
+                st.warning("No named product candidates were found.")
+            else:
+                st.metric("Candidates with complete inputs", f"{int(candidates['evidence_complete'].sum())}/{len(candidates)}")
+                st.dataframe(candidates.sort_values("triage_score", ascending=False, na_position="last"), use_container_width=True, hide_index=True)
+                st.download_button(
+                    "Download product triage results",
+                    data=candidates.to_csv(index=False).encode("utf-8"),
+                    file_name="product_discovery_results.csv",
+                    mime="text/csv",
+                )
+                st.caption(
+                    "Triage score is a prioritisation heuristic using supplied margin, evidence freshness, "
+                    "observed demand and competitor count. It is not a sales forecast or proof of viability."
+                )
+        except Exception as exc:
+            st.error(f"Could not analyse these product observations: {exc}")
 
 # -----------------------------
 # DATA SOURCES
