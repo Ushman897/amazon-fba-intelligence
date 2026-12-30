@@ -11,7 +11,7 @@ The intended workflow is to discover products with independently evidenced deman
 - **Dropshipping candidate analysis:** imports candidate CSVs and calculates unit profit, margin and break-even selling price from supplied inputs.
 - **Dropshipping profit calculator:** separates supplier product cost, supplier delivery/fulfilment, marketplace fees, returns/refund allowance and other per-order costs.
 - **Evidence Register:** records observations with source URLs and dates, flags missing or malformed provenance, and summarises evidence coverage.
-- **Supplier offer review:** imports supplier-offer CSVs, checks required fields, flags missing costs/terms/returns details and calculates landed supplier cost. It is a completeness check, not supplier verification.\n- **Supplier/product CSV import:** standardises user-provided catalogue records.
+- **Evidence-led product discovery:** analyses user-supplied price, cost, demand and competition observations, checks source/date completeness, calculates unit economics and gives a transparent triage score. It does not fetch live marketplace data or forecast sales.\n- **Supplier offer review:** imports supplier-offer CSVs, checks required fields, flags missing costs/terms/returns details and calculates landed supplier cost. It is a completeness check, not supplier verification.\n- **Supplier/product CSV import:** standardises user-provided catalogue records.
 - **Demonstration dashboard:** clearly labelled sample figures only.
 
 ## Automation roadmap
@@ -22,7 +22,7 @@ The intended workflow is to discover products with independently evidenced deman
 4. Order and tracking synchronisation through permitted supplier and marketplace integrations.
 5. Human approval gates for listing changes, customer-impacting actions, purchases and order placement until integrations, permissions and policy compliance are verified.
 
-No supplier, Amazon seller, payment or order-processing account is connected. The app does not currently place orders, publish listings, change prices or fulfil customer orders. Supplier offer review does not establish that a supplier is genuine, that stock is available, or that packaging and returns meet Amazon's requirements. Do not enter credentials into CSV files or the app.
+No supplier, Amazon seller, payment or order-processing account is connected. The app does not currently place orders, publish listings, change prices or fulfil customer orders. Product discovery is based only on user-supplied observations; its triage score is a prioritisation heuristic, not a sales forecast. Supplier offer review does not establish that a supplier is genuine, that stock is available, or that packaging and returns meet Amazon's requirements. Do not enter credentials into CSV files or the app.
 
 ## Important compliance and data limitations
 
