@@ -53,6 +53,21 @@ class CandidateAnalysisTests(unittest.TestCase):
         self.assertTrue(pd.isna(result["unit_profit"]))
         self.assertIn("Costs cannot be negative", result["validation_notes"])
 
+    def test_negative_monthly_units_only_withhold_monthly_estimate(self):
+        frame = pd.DataFrame([{
+            "Product": "Invalid monthly estimate",
+            "Selling Price": 20,
+            "Product Cost": 6,
+            "Amazon Fees": 4,
+            "Other Unit Costs": 1,
+            "Monthly Sales": -5,
+        }])
+        result = analyse_candidates(frame).iloc[0]
+        self.assertTrue(result["inputs_complete"])
+        self.assertEqual(result["unit_profit"], 9)
+        self.assertTrue(pd.isna(result["monthly_profit_estimate"]))
+        self.assertIn("Monthly units cannot be negative", result["validation_notes"])
+
     def test_zero_selling_price_is_rejected(self):
         frame = pd.DataFrame([{
             "Product": "Zero price",
