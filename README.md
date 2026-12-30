@@ -11,18 +11,18 @@ The intended workflow is to discover products with independently evidenced deman
 - **Dropshipping candidate analysis:** imports candidate CSVs and calculates unit profit, margin and break-even selling price from supplied inputs.
 - **Dropshipping profit calculator:** separates supplier product cost, supplier delivery/fulfilment, marketplace fees, returns/refund allowance and other per-order costs.
 - **Evidence Register:** records observations with source URLs and dates, flags missing or malformed provenance, and summarises evidence coverage.
-- **Supplier/product CSV import:** standardises user-provided catalogue records.
+- **Supplier offer review:** imports supplier-offer CSVs, checks required fields, flags missing costs/terms/returns details and calculates landed supplier cost. It is a completeness check, not supplier verification.\n- **Supplier/product CSV import:** standardises user-provided catalogue records.
 - **Demonstration dashboard:** clearly labelled sample figures only.
 
 ## Automation roadmap
 
-1. Supplier feed ingestion and scheduled stock/price checks using authorised supplier APIs or feeds.
+1. Supplier feed ingestion and scheduled stock/price checks using authorised supplier APIs or feeds, after the CSV review workflow is validated.
 2. Marketplace research integrations using authorised data providers or Amazon-approved APIs.
 3. Alerts for supplier price changes, stock changes, listing changes and margin deterioration.
 4. Order and tracking synchronisation through permitted supplier and marketplace integrations.
 5. Human approval gates for listing changes, customer-impacting actions, purchases and order placement until integrations, permissions and policy compliance are verified.
 
-No supplier, Amazon seller, payment or order-processing account is connected. The app does not currently place orders, publish listings, change prices or fulfil customer orders. Do not enter credentials into CSV files or the app.
+No supplier, Amazon seller, payment or order-processing account is connected. The app does not currently place orders, publish listings, change prices or fulfil customer orders. Supplier offer review does not establish that a supplier is genuine, that stock is available, or that packaging and returns meet Amazon's requirements. Do not enter credentials into CSV files or the app.
 
 ## Important compliance and data limitations
 
