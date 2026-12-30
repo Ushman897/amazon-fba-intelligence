@@ -6,6 +6,7 @@ suppliers, verify stock, authenticate terms, or confirm Amazon compliance.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import math
 from urllib.parse import urlparse
 
 import pandas as pd
@@ -50,7 +51,7 @@ def _valid_http_url(value: object) -> bool:
 def analyse_supplier_offers(frame: pd.DataFrame) -> pd.DataFrame:
     """Standardise offers and flag missing or invalid details without guessing."""
     if frame is None or frame.empty:
-        return pd.DataFrame(columns=COLUMNS + ["landed_supplier_cost", "review_status", "review_notes"])
+        return pd.DataFrame(columns=COLUMNS + ["landed_supplier_cost", "evidence_age_days", "evidence_freshness", "review_status", "review_notes"])
 
     lookup = {str(col).strip().lower(): col for col in frame.columns}
     result = pd.DataFrame(index=frame.index)
@@ -70,29 +71,58 @@ def analyse_supplier_offers(frame: pd.DataFrame) -> pd.DataFrame:
 
     notes = []
     statuses = []
+    ages = []
+    freshness_labels = []
+    today = pd.Timestamp.now(tz="UTC").normalize()
     for _, row in result.iterrows():
         problems = []
         if not row["supplier_name"]: problems.append("Missing supplier name")
         if not row["product"]: problems.append("Missing product")
         if not _valid_http_url(row["product_url"]): problems.append("Missing or invalid product URL")
-        if pd.isna(row["wholesale_price"]) or row["wholesale_price"] < 0: problems.append("Missing or invalid wholesale price")
-        if pd.isna(row["shipping_cost"]) or row["shipping_cost"] < 0: problems.append("Missing or invalid shipping cost")
+        for field, label in [("wholesale_price", "wholesale price"), ("shipping_cost", "shipping cost")]:
+            value = row[field]
+            if pd.isna(value) or not math.isfinite(float(value)) or value < 0:
+                problems.append(f"Missing or invalid {label}")
         if not row["destination"]: problems.append("Missing delivery destination")
-        if pd.isna(row["estimated_dispatch_days"]) or row["estimated_dispatch_days"] < 0: problems.append("Missing or invalid dispatch estimate")
-        if not row["stock_status"]: problems.append("Stock status not supplied")
+        dispatch = row["estimated_dispatch_days"]
+        if pd.isna(dispatch) or not math.isfinite(float(dispatch)) or dispatch < 0:
+            problems.append("Missing or invalid dispatch estimate")
+        if not row["stock_status"]:
+            problems.append("Stock status not supplied")
+        elif any(term in row["stock_status"].casefold() for term in ("out of stock", "unavailable", "discontinued")):
+            problems.append("Supplier reports this item is unavailable")
         if not row["dropshipping_terms"]: problems.append("Dropshipping terms not supplied")
         if not row["blind_shipping_confirmed"]: problems.append("Neutral/blind shipping not confirmed")
         if not _valid_http_url(row["returns_policy_url"]): problems.append("Missing or invalid returns-policy URL")
         if not _valid_http_url(row["source_url"]): problems.append("Missing or invalid source URL")
+        age = None
         try:
             observed = pd.to_datetime(row["observed_at"], utc=True, errors="raise")
-            if observed > pd.Timestamp.now(tz="UTC"): problems.append("Observation date is in the future")
+            age = (today - observed.normalize()).days
+            if age < 0:
+                problems.append("Observation date is in the future")
+            elif age > 30:
+                problems.append("Supplier evidence is over 30 days old; refresh before relying on it")
         except Exception:
             problems.append("Missing or invalid observation date")
-        notes.append("; ".join(problems) if problems else "Basic fields supplied — supplier and policy checks still required")
+        ages.append(age if age is not None and age >= 0 else pd.NA)
+        freshness_labels.append(
+            "Unknown" if age is None or age < 0
+            else "Fresh (0–7 days)" if age <= 7
+            else "Ageing (8–30 days)" if age <= 30
+            else "Stale (over 30 days)"
+        )
+        notes.append("; ".join(problems) if problems else "Basic fields supplied — independently verify supplier, stock and policy claims")
         statuses.append("Needs review" if problems else "Ready for manual verification")
 
-    result["landed_supplier_cost"] = result["wholesale_price"] + result["shipping_cost"]
+    result["landed_supplier_cost"] = (
+        result["wholesale_price"] + result["shipping_cost"]
+    ).where(
+        result["wholesale_price"].map(lambda value: pd.notna(value) and math.isfinite(float(value)) and value >= 0)
+        & result["shipping_cost"].map(lambda value: pd.notna(value) and math.isfinite(float(value)) and value >= 0)
+    )
+    result["evidence_age_days"] = ages
+    result["evidence_freshness"] = freshness_labels
     result["review_notes"] = notes
     result["review_status"] = statuses
     return result.reset_index(drop=True)
