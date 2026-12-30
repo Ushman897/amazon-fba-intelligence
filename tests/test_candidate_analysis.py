@@ -36,6 +36,31 @@ class CandidateAnalysisTests(unittest.TestCase):
         self.assertAlmostEqual(result["unit_profit_price_down_5pct"], 8)
         self.assertAlmostEqual(result["unit_profit_supplier_cost_up_10pct"], 8.4)
         self.assertAlmostEqual(result["unit_profit_combined_downside"], 7.4)
+        self.assertEqual(
+            result["downside_scenario_status"],
+            "Positive in combined stress scenario",
+        )
+
+    def test_downside_status_distinguishes_negative_and_unassessed(self):
+        frame = pd.DataFrame([
+            {
+                "Product": "Fragile margin",
+                "Selling Price": 10,
+                "Product Cost": 7,
+                "Amazon Fees": 2,
+                "Other Unit Costs": 0.5,
+            },
+            {"Product": "Missing costs", "Selling Price": 10},
+        ])
+        result = analyse_candidates(frame)
+        self.assertEqual(
+            result.loc[0, "downside_scenario_status"],
+            "Negative in combined stress scenario",
+        )
+        self.assertEqual(
+            result.loc[1, "downside_scenario_status"],
+            "Not assessed — incomplete or invalid inputs",
+        )
 
     def test_sensitivity_scenarios_are_withheld_for_invalid_inputs(self):
         frame = pd.DataFrame([{
