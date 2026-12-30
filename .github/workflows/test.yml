@@ -1,5 +1,10 @@
 name: Test Amazon Dropshipping Intelligence
 
+# Avoid a queue of redundant runs when several commits are pushed in quick succession.
+concurrency:
+  group: dropshipping-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: ["main"]
