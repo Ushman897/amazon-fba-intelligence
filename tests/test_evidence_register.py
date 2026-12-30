@@ -59,6 +59,40 @@ class EvidenceRegisterTests(unittest.TestCase):
         self.assertEqual(summary["distinct_metrics"], 3)
         self.assertEqual(summary["latest_observation"], "2026-12-29")
 
+    def test_freshness_bands_are_classified(self):
+        today = datetime.now(timezone.utc).date()
+        frame = pd.DataFrame([
+            {"Product": "Example", "Metric": "Fresh", "Value": "1",
+             "Source URL": "https://example.com/a", "Observed At": today.isoformat()},
+            {"Product": "Example", "Metric": "Ageing", "Value": "2",
+             "Source URL": "https://example.com/b", "Observed At": (today - pd.Timedelta(days=8)).isoformat()},
+            {"Product": "Example", "Metric": "Stale", "Value": "3",
+             "Source URL": "https://example.com/c", "Observed At": (today - pd.Timedelta(days=31)).isoformat()},
+            {"Product": "Example", "Metric": "Unknown", "Value": "4"},
+        ])
+        result = analyse_evidence(frame)
+        self.assertEqual(
+            result["freshness_status"].tolist(),
+            ["Fresh (0–7 days)", "Ageing (8–30 days)", "Stale (over 30 days)", "Unknown"],
+        )
+
+    def test_summary_counts_freshness_bands(self):
+        today = datetime.now(timezone.utc).date()
+        frame = pd.DataFrame([
+            {"Product": "Example", "Metric": "A", "Value": "1",
+             "Source URL": "https://example.com/a", "Observed At": today.isoformat()},
+            {"Product": "Example", "Metric": "B", "Value": "2",
+             "Source URL": "https://example.com/b", "Observed At": (today - pd.Timedelta(days=10)).isoformat()},
+            {"Product": "Example", "Metric": "C", "Value": "3",
+             "Source URL": "https://example.com/c", "Observed At": (today - pd.Timedelta(days=40)).isoformat()},
+            {"Product": "Example", "Metric": "D", "Value": "4"},
+        ])
+        summary = summarise_evidence(frame).iloc[0]
+        self.assertEqual(summary["fresh_records"], 1)
+        self.assertEqual(summary["ageing_records"], 1)
+        self.assertEqual(summary["stale_records"], 1)
+        self.assertEqual(summary["unknown_age_records"], 1)
+
     def test_future_date_is_flagged(self):
         future = (datetime.now(timezone.utc).date().replace(year=datetime.now(timezone.utc).year + 1)).isoformat()
         frame = pd.DataFrame([{
