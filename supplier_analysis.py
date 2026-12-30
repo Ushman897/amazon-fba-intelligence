@@ -87,11 +87,18 @@ def analyse_supplier_offers(frame: pd.DataFrame) -> pd.DataFrame:
         dispatch = row["estimated_dispatch_days"]
         if pd.isna(dispatch) or not math.isfinite(float(dispatch)) or dispatch < 0:
             problems.append("Missing or invalid dispatch estimate")
-        if not row["stock_status"]:
+        stock_text = row["stock_status"].casefold()
+        if not stock_text:
             problems.append("Stock status not supplied")
-        elif any(term in row["stock_status"].casefold() for term in ("out of stock", "unavailable", "discontinued")):
+        elif any(term in stock_text for term in ("out of stock", "unavailable", "discontinued")):
             problems.append("Supplier reports this item is unavailable")
-        if not row["dropshipping_terms"]: problems.append("Dropshipping terms not supplied")
+        elif any(term in stock_text for term in ("unknown", "not checked", "pending", "unconfirmed", "not supplied")):
+            problems.append("Stock availability is not confirmed")
+        terms_text = row["dropshipping_terms"].casefold()
+        if not terms_text:
+            problems.append("Dropshipping terms not supplied")
+        elif any(term in terms_text for term in ("not available", "not offered", "not supported", "no dropshipping", "unconfirmed", "unknown", "not checked")):
+            problems.append("Supplier dropshipping terms are not confirmed as available")
         if not row["blind_shipping_confirmed"]: problems.append("Neutral/blind shipping not confirmed")
         if not _valid_http_url(row["returns_policy_url"]): problems.append("Missing or invalid returns-policy URL")
         if not _valid_http_url(row["source_url"]): problems.append("Missing or invalid source URL")
