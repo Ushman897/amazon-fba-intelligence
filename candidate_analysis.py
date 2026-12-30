@@ -6,6 +6,8 @@ estimate demand, validate marketplace sales, or recommend purchases.
 from __future__ import annotations
 
 import math
+from urllib.parse import urlsplit
+
 import pandas as pd
 
 
@@ -109,9 +111,21 @@ def analyse_candidates(frame: pd.DataFrame) -> pd.DataFrame:
         result["product_cost"] + result["amazon_fees"] + result["other_unit_costs"]
     ).where(result["inputs_complete"])
     result["evidence_url"] = result["evidence_url"].fillna("").astype(str).str.strip()
-    result["evidence_status"] = result["evidence_url"].map(
-        lambda value: "Source supplied — verify independently" if value else "No source link supplied"
-    )
+
+    def classify_evidence_url(value: str) -> str:
+        if not value:
+            return "No source link supplied"
+        try:
+            parsed = urlsplit(value)
+            if parsed.scheme.lower() not in {"http", "https"} or not parsed.hostname:
+                return "Malformed source link — use a full http(s) URL"
+            # Accessing port validates malformed port syntax without making a request.
+            _ = parsed.port
+        except ValueError:
+            return "Malformed source link — use a full http(s) URL"
+        return "Source link supplied — verify independently"
+
+    result["evidence_status"] = result["evidence_url"].map(classify_evidence_url)
 
     result = result[result["product"].ne("")].copy()
     return result.reset_index(drop=True)
