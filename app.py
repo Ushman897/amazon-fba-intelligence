@@ -380,7 +380,8 @@ elif page == "Supplier Offer Review":
     )
     if uploaded_offers is not None:
         try:
-            offers = analyse_supplier_offers(pd.read_csv(uploaded_offers))
+            supplier_frame = pd.read_csv(uploaded_offers)
+            offers = analyse_supplier_offers(supplier_frame)
             if offers.empty:
                 st.warning("No supplier offers were found.")
             else:
@@ -413,7 +414,7 @@ elif page == "Supplier Offer Review":
                 if candidate_match_file is not None:
                     try:
                         candidate_rows = pd.read_csv(candidate_match_file)
-                        matched = match_supplier_offers_to_candidates(candidate_rows, pd.read_csv(uploaded_offers))
+                        matched = match_supplier_offers_to_candidates(candidate_rows, supplier_frame)
                         if matched.empty:
                             st.info("No exact product-name matches were found.")
                         else:
