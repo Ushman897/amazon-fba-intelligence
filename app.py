@@ -465,7 +465,7 @@ elif page == "Supplier Offer Review":
             else:
                 ready = int(offers["review_status"].eq("Ready for manual verification").sum())
                 st.metric("Offers with current, complete inputs", f"{ready}/{len(offers)}")
-                st.caption("Supplier evidence over 30 days old is flagged as stale; supplier-reported unavailable stock and invalid numeric values are also excluded from the ready count.")
+                st.caption("Supplier evidence over 30 days old, unavailable or unconfirmed stock, unconfirmed dropshipping terms and invalid numeric values are excluded from the ready count.")
                 st.dataframe(offers, use_container_width=True, hide_index=True)
                 st.download_button(
                     "Download reviewed supplier offers",
