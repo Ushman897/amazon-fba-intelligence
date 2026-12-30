@@ -2,7 +2,7 @@ import unittest
 
 import pandas as pd
 
-from supplier_analysis import analyse_supplier_offers, match_supplier_offers_to_candidates, supplier_template
+from supplier_analysis import add_supplier_comparison_context, analyse_supplier_offers, match_supplier_offers_to_candidates, supplier_template
 
 
 class SupplierAnalysisTests(unittest.TestCase):
@@ -290,3 +290,40 @@ class SupplierAnalysisTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SupplierComparisonTests(unittest.TestCase):
+    def test_comparison_only_compares_ready_offers_and_handles_ties(self):
+        base = {
+            "product": "Desk organiser",
+            "supplier_review_status": "Ready for manual verification",
+        }
+        frame = pd.DataFrame([
+            {**base, "supplier_name": "Supplier A", "landed_supplier_cost": 10.0},
+            {**base, "supplier_name": "Supplier B", "landed_supplier_cost": 10.0},
+            {**base, "supplier_name": "Supplier C", "landed_supplier_cost": 13.0},
+            {**base, "supplier_name": "Supplier D", "landed_supplier_cost": 5.0,
+             "supplier_review_status": "Needs review"},
+        ])
+        result = add_supplier_comparison_context(frame)
+        self.assertEqual(result["matched_supplier_count"].tolist(), [4, 4, 4, 4])
+        self.assertEqual(result["ready_supplier_count"].tolist(), [3, 3, 3, 3])
+        self.assertEqual(result.loc[0, "landed_cost_comparison"],
+                         "Lowest supplied landed cost (not a recommendation)")
+        self.assertEqual(result.loc[1, "landed_cost_comparison"],
+                         "Lowest supplied landed cost (not a recommendation)")
+        self.assertEqual(result.loc[2, "landed_cost_comparison"], "Higher supplied landed cost")
+        self.assertEqual(result.loc[2, "difference_from_lowest_ready_cost"], 3.0)
+        self.assertEqual(result.loc[3, "landed_cost_comparison"],
+                         "Not comparable — offer needs review")
+        self.assertTrue(pd.isna(result.loc[3, "difference_from_lowest_ready_cost"]))
+
+    def test_comparison_with_no_ready_offers_is_not_comparable(self):
+        frame = pd.DataFrame([{
+            "product": "Desk organiser", "supplier_name": "Supplier A",
+            "landed_supplier_cost": 8.0, "supplier_review_status": "Needs review",
+        }])
+        result = add_supplier_comparison_context(frame)
+        self.assertEqual(result.loc[0, "ready_supplier_count"], 0)
+        self.assertEqual(result.loc[0, "landed_cost_comparison"],
+                         "Not comparable — offer needs review")
