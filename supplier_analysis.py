@@ -214,6 +214,7 @@ def match_supplier_offers_to_candidates(
         & finite["other_unit_costs"]
         & result["other_unit_costs"].ge(0)
         & finite["landed_supplier_cost"]
+        & result["supplier_review_status"].eq("Ready for manual verification")
     )
     result["estimated_unit_profit"] = (
         result["selling_price"] - result["landed_supplier_cost"]
