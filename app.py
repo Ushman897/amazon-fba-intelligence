@@ -3,7 +3,7 @@ import pandas as pd
 import plotly.express as px
 
 from product_discovery import analyse_discovery, discovery_template
-from trend_analysis import analyse_trends, trends_template
+from trend_analysis import analyse_trends, trends_template, attach_trend_signals
 from data_sources import import_products_csv
 from candidate_analysis import analyse_candidates, candidate_template
 from evidence_register import analyse_evidence, evidence_template, summarise_evidence
@@ -68,7 +68,7 @@ elif page == "Product Discovery":
     st.caption("Import observations from sources you are authorised to use. No demand or sales data is fetched automatically.")
     st.info(
         "This page does not discover live Amazon trends. It analyses observations you supply, "
-        "requires separate source links for price, demand and competition, keeps missing evidence visible and applies a transparent triage formula. Estimates "
+        "requires separate source links for price, demand and competition, keeps missing evidence visible and applies a transparent triage formula. Optional search-interest summaries can be attached by exact keyword without changing scores. Estimates "
         "must be checked against their original sources."
     )
     template = discovery_template()
@@ -89,6 +89,26 @@ elif page == "Product Discovery":
                 st.warning("No named product candidates were found.")
             else:
                 st.metric("Candidates with complete inputs", f"{int(candidates['evidence_complete'].sum())}/{len(candidates)}")
+                st.caption("Optional: add a trend_keyword column to the candidate CSV, then upload a search-interest CSV to attach exact keyword matches.")
+                trend_match_file = st.file_uploader(
+                    "Optional: upload search-interest observations CSV",
+                    type=["csv"],
+                    key="discovery_trend_match_csv",
+                    help="Uses exact normalised keyword matches only. Trend data never changes the product triage score.",
+                )
+                if trend_match_file is not None:
+                    try:
+                        trend_summary = analyse_trends(pd.read_csv(trend_match_file))
+                        candidates = attach_trend_signals(candidates, trend_summary)
+                        st.dataframe(
+                            candidates[["product", "trend_keyword", "trend_direction", "trend_change_points",
+                                        "trend_latest_interest", "trend_observations", "trend_region",
+                                        "trend_review_notes"]],
+                            use_container_width=True,
+                            hide_index=True,
+                        )
+                    except Exception as exc:
+                        st.error(f"Could not attach search-interest context: {exc}")
                 st.dataframe(candidates.sort_values("triage_score", ascending=False, na_position="last"), use_container_width=True, hide_index=True)
                 st.download_button(
                     "Download product triage results",
