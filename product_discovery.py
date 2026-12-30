@@ -1,0 +1,134 @@
+"""Evidence-led product candidate triage from user-supplied observations.
+
+Scores are transparent prioritisation heuristics, not demand forecasts or
+proof of product viability. No marketplace or supplier data is fetched.
+"""
+from __future__ import annotations
+
+from urllib.parse import urlparse
+import pandas as pd
+
+COLUMNS = [
+    "product", "selling_price", "supplier_cost", "delivery_cost",
+    "marketplace_fees", "other_unit_costs", "monthly_sales_estimate",
+    "competitor_count", "source_url", "observed_at", "notes",
+]
+
+
+def discovery_template() -> pd.DataFrame:
+    return pd.DataFrame(columns=COLUMNS)
+
+
+def _valid_url(value: object) -> bool:
+    try:
+        parsed = urlparse(str(value).strip())
+        return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
+    except Exception:
+        return False
+
+
+def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
+    """Calculate economics and evidence completeness without inventing inputs."""
+    output_columns = COLUMNS + [
+        "estimated_unit_profit", "estimated_margin_percent",
+        "evidence_age_days", "evidence_complete", "triage_score",
+        "triage_band", "review_notes",
+    ]
+    if frame is None or frame.empty:
+        return pd.DataFrame(columns=output_columns)
+
+    lookup = {str(c).strip().lower().replace(" ", "_"): c for c in frame.columns}
+    result = pd.DataFrame(index=frame.index)
+    aliases = {
+        "product": ["product", "product_name", "name"],
+        "selling_price": ["selling_price", "amazon_price", "marketplace_price"],
+        "supplier_cost": ["supplier_cost", "wholesale_price", "product_cost"],
+        "delivery_cost": ["delivery_cost", "shipping_cost", "supplier_delivery"],
+        "marketplace_fees": ["marketplace_fees", "amazon_fees", "fees"],
+        "other_unit_costs": ["other_unit_costs", "other_costs"],
+        "monthly_sales_estimate": ["monthly_sales_estimate", "monthly_units", "monthly_sales"],
+        "competitor_count": ["competitor_count", "competitors"],
+        "source_url": ["source_url", "evidence_url", "url"],
+        "observed_at": ["observed_at", "date_observed", "checked_at"],
+        "notes": ["notes", "comments"],
+    }
+    for target, names in aliases.items():
+        source = next((lookup[n] for n in names if n in lookup), None)
+        result[target] = frame[source] if source is not None else ""
+
+    result["product"] = result["product"].fillna("").astype(str).str.strip()
+    result = result[result["product"].ne("")].copy()
+    if result.empty:
+        return pd.DataFrame(columns=output_columns)
+
+    numeric = ["selling_price", "supplier_cost", "delivery_cost",
+               "marketplace_fees", "other_unit_costs",
+               "monthly_sales_estimate", "competitor_count"]
+    for col in numeric:
+        result[col] = pd.to_numeric(result[col], errors="coerce")
+
+    result["source_url"] = result["source_url"].fillna("").astype(str).str.strip()
+    result["observed_at"] = result["observed_at"].fillna("").astype(str).str.strip()
+    result["notes"] = result["notes"].fillna("").astype(str).str.strip()
+
+    profits, margins, ages, complete_flags, scores, bands, all_notes = [], [], [], [], [], [], []
+    today = pd.Timestamp.now(tz="UTC").normalize()
+    for _, row in result.iterrows():
+        issues = []
+        required = ["selling_price", "supplier_cost", "delivery_cost",
+                    "marketplace_fees", "other_unit_costs"]
+        for col in required:
+            if pd.isna(row[col]):
+                issues.append(f"Missing {col.replace('_', ' ')}")
+            elif row[col] < 0:
+                issues.append(f"Negative {col.replace('_', ' ')}")
+        if pd.notna(row["selling_price"]) and row["selling_price"] <= 0:
+            issues.append("Selling price must be greater than zero")
+        if not _valid_url(row["source_url"]):
+            issues.append("Missing or invalid evidence URL")
+        date = pd.to_datetime(row["observed_at"], utc=True, errors="coerce")
+        age = (today - date.normalize()).days if not pd.isna(date) else None
+        if age is None:
+            issues.append("Missing or invalid observation date")
+        elif age < 0:
+            issues.append("Observation date is in the future")
+        if pd.isna(row["monthly_sales_estimate"]) or row["monthly_sales_estimate"] < 0:
+            issues.append("Missing or invalid monthly demand observation")
+        if pd.isna(row["competitor_count"]) or row["competitor_count"] < 0:
+            issues.append("Missing or invalid competitor count")
+
+        valid_costs = all(pd.notna(row[c]) and row[c] >= 0 for c in required)
+        valid_price = pd.notna(row["selling_price"]) and row["selling_price"] > 0
+        profit = (row["selling_price"] - sum(row[c] for c in required[1:])) if valid_costs and valid_price else None
+        margin = (profit / row["selling_price"] * 100) if profit is not None else None
+
+        complete = not issues
+        # Conservative, explainable triage: profit (max 40), freshness (max 25),
+        # observed demand (max 20), and competition (max 15). No sales claim is inferred.
+        score = None
+        band = "Insufficient evidence"
+        if complete:
+            profit_points = max(0, min(40, (margin or 0) * 0.8))
+            freshness_points = max(0, 25 - age * 0.5)
+            demand_points = max(0, min(20, row["monthly_sales_estimate"] / 10))
+            competition_points = max(0, 15 - row["competitor_count"] * 0.3)
+            score = round(profit_points + freshness_points + demand_points + competition_points, 1)
+            band = "Review further" if score >= 60 else "Weak / investigate"
+            if profit is not None and profit <= 0:
+                band = "Unprofitable on supplied inputs"
+        profits.append(round(profit, 2) if profit is not None else pd.NA)
+        margins.append(round(margin, 1) if margin is not None else pd.NA)
+        ages.append(age if age is not None else pd.NA)
+        complete_flags.append(complete)
+        scores.append(score if score is not None else pd.NA)
+        bands.append(band)
+        all_notes.append("; ".join(issues) if issues else "Inputs complete; independently verify every source and estimate")
+
+    result["estimated_unit_profit"] = profits
+    result["estimated_margin_percent"] = margins
+    result["evidence_age_days"] = ages
+    result["evidence_complete"] = complete_flags
+    result["triage_score"] = scores
+    result["triage_band"] = bands
+    result["review_notes"] = all_notes
+    return result[output_columns].reset_index(drop=True)
