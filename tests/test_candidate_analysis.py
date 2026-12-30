@@ -29,6 +29,17 @@ class CandidateAnalysisTests(unittest.TestCase):
         self.assertFalse(result["inputs_complete"])
         self.assertTrue(pd.isna(result["unit_profit"]))
 
+    def test_missing_fees_are_not_assumed_to_be_zero(self):
+        frame = pd.DataFrame([{
+            "Product": "Fee unknown",
+            "Selling Price": 20,
+            "Product Cost": 6,
+            "Other Unit Costs": 1,
+        }])
+        result = analyse_candidates(frame).iloc[0]
+        self.assertFalse(result["inputs_complete"])
+        self.assertTrue(pd.isna(result["unit_profit"]))
+
     def test_blank_rows_are_ignored(self):
         frame = pd.DataFrame([
             {"Product": "Valid", "Selling Price": 10, "Product Cost": 3},
