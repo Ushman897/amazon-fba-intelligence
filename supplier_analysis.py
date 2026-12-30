@@ -200,14 +200,20 @@ def match_supplier_offers_to_candidates(
     result["supplier_review_status"] = pairs["review_status"]
     result["supplier_review_notes"] = pairs["review_notes"]
 
+    finite = {
+        column: result[column].map(
+            lambda value: pd.notna(value) and math.isfinite(float(value))
+        )
+        for column in ["selling_price", "marketplace_fees", "other_unit_costs", "landed_supplier_cost"]
+    }
     valid = (
-        result["selling_price"].notna()
+        finite["selling_price"]
         & result["selling_price"].gt(0)
-        & result["marketplace_fees"].notna()
+        & finite["marketplace_fees"]
         & result["marketplace_fees"].ge(0)
-        & result["other_unit_costs"].notna()
+        & finite["other_unit_costs"]
         & result["other_unit_costs"].ge(0)
-        & result["landed_supplier_cost"].notna()
+        & finite["landed_supplier_cost"]
     )
     result["estimated_unit_profit"] = (
         result["selling_price"] - result["landed_supplier_cost"]
