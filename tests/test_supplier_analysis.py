@@ -2,7 +2,7 @@ import unittest
 
 import pandas as pd
 
-from supplier_analysis import analyse_supplier_offers, supplier_template
+from supplier_analysis import analyse_supplier_offers, match_supplier_offers_to_candidates, supplier_template
 
 
 class SupplierAnalysisTests(unittest.TestCase):
@@ -55,6 +55,39 @@ class SupplierAnalysisTests(unittest.TestCase):
         result = analyse_supplier_offers(frame)
         self.assertEqual(result.loc[0, "review_status"], "Needs review")
         self.assertIn("Missing or invalid wholesale price", result.loc[0, "review_notes"])
+
+    def test_exact_name_matching_calculates_supplier_specific_profit(self):
+        candidates = pd.DataFrame([{
+            "product": "Desk organiser",
+            "selling_price": 25,
+            "marketplace_fees": 4,
+            "other_unit_costs": 1,
+        }])
+        offers = pd.DataFrame([{
+            "supplier": "Example Supplier",
+            "product": " desk organiser ",
+            "product_url": "https://supplier.example/product/1",
+            "wholesale_price": 8.50,
+            "shipping_cost": 2.00,
+            "destination": "United Kingdom",
+            "dispatch_days": 3,
+            "stock_status": "In stock (supplier stated)",
+            "dropshipping_terms": "Direct fulfilment stated",
+            "blind_shipping_confirmed": "yes",
+            "returns_policy_url": "https://supplier.example/returns",
+            "observed_at": "2026-12-29",
+            "source_url": "https://supplier.example/product/1",
+        }])
+        result = match_supplier_offers_to_candidates(candidates, offers)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result.loc[0, "landed_supplier_cost"], 10.50)
+        self.assertEqual(result.loc[0, "estimated_unit_profit"], 9.50)
+
+    def test_non_exact_product_names_are_not_matched(self):
+        candidates = pd.DataFrame([{"product": "Desk organiser"}])
+        offers = pd.DataFrame([{"product": "Desk organiser large"}])
+        result = match_supplier_offers_to_candidates(candidates, offers)
+        self.assertTrue(result.empty)
 
 
 if __name__ == "__main__":
