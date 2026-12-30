@@ -7,7 +7,7 @@ from trend_analysis import analyse_trends, trends_template, attach_trend_signals
 from data_sources import import_products_csv
 from candidate_analysis import analyse_candidates, candidate_template
 from evidence_register import analyse_evidence, evidence_template, summarise_evidence
-from supplier_analysis import add_supplier_comparison_context, analyse_supplier_offers, match_supplier_offers_to_candidates, supplier_template
+from supplier_analysis import add_supplier_comparison_context, analyse_supplier_offers, match_supplier_offers_to_candidates, supplier_template, summarise_supplier_readiness
 
 
 
@@ -477,9 +477,27 @@ elif page == "Supplier Offer Review":
             if offers.empty:
                 st.warning("No supplier offers were found.")
             else:
-                ready = int(offers["review_status"].eq("Ready for manual verification").sum())
-                st.metric("Offers with current, complete inputs", f"{ready}/{len(offers)}")
-                st.caption("Supplier evidence over 30 days old, unavailable or unconfirmed stock, unconfirmed dropshipping terms and invalid numeric values are excluded from the ready count.")
+                summary = summarise_supplier_readiness(offers)
+                ready = summary["ready_offers"]
+                metric_a, metric_b, metric_c = st.columns(3)
+                metric_a.metric("Ready for manual verification", ready)
+                metric_b.metric("Needs review", summary["needs_review"])
+                metric_c.metric("Total offers", summary["total_offers"])
+                st.caption("Ready means required fields passed basic checks; it is not supplier approval. Stale evidence, unavailable or unconfirmed stock, unconfirmed dropshipping terms and invalid numeric values are flagged.")
+                if summary["issue_counts"]:
+                    st.subheader("Most common information gaps")
+                    issue_table = pd.DataFrame(
+                        [{"Review issue": issue, "Offers affected": count}
+                         for issue, count in summary["issue_counts"].items()]
+                    )
+                    st.dataframe(issue_table, use_container_width=True, hide_index=True)
+                freshness_table = pd.DataFrame(
+                    [{"Evidence freshness": label, "Offers": count}
+                     for label, count in summary["freshness_counts"].items()]
+                )
+                if not freshness_table.empty:
+                    st.subheader("Supplier evidence freshness")
+                    st.dataframe(freshness_table, use_container_width=True, hide_index=True)
                 st.dataframe(offers, use_container_width=True, hide_index=True)
                 st.download_button(
                     "Download reviewed supplier offers",
