@@ -49,6 +49,24 @@ class ProductDiscoveryTests(unittest.TestCase):
 
         incomplete = analyse_discovery(pd.DataFrame([{"product": "No evidence"}])).iloc[0]
         self.assertTrue(all(pd.isna(incomplete[column]) for column in components))
+    def test_score_components_respect_documented_caps(self):
+        frame = pd.DataFrame([{
+            "product": "Capped inputs",
+            "selling_price": 100, "supplier_cost": 0, "delivery_cost": 0,
+            "marketplace_fees": 0, "other_unit_costs": 0,
+            "monthly_sales_estimate": 100000, "competitor_count": 0,
+            "source_url": "https://example.com/research",
+            "price_source_url": "https://example.com/price",
+            "demand_source_url": "https://example.com/demand",
+            "competition_source_url": "https://example.com/competition",
+            "observed_at": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d"),
+        }])
+        result = analyse_discovery(frame).iloc[0]
+        self.assertEqual(result["profit_points"], 40)
+        self.assertEqual(result["freshness_points"], 25)
+        self.assertEqual(result["demand_points"], 20)
+        self.assertEqual(result["competition_points"], 15)
+        self.assertEqual(result["triage_score"], 100)
     def test_missing_evidence_withholds_score(self):
         result = analyse_discovery(pd.DataFrame([{"product": "Unknown"}])).iloc[0]
         self.assertFalse(result["evidence_complete"])
