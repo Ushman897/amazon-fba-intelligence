@@ -36,8 +36,15 @@ def analyse_candidates(frame: pd.DataFrame) -> pd.DataFrame:
         raise ValueError("The CSV needs a Product or Product Name column.")
 
     numeric = ["selling_price", "product_cost", "amazon_fees", "other_unit_costs", "monthly_units"]
+    non_finite_inputs = pd.DataFrame(index=result.index)
     for column in numeric:
-        result[column] = pd.to_numeric(result[column], errors="coerce")
+        converted = pd.to_numeric(result[column], errors="coerce")
+        non_finite_inputs[column] = converted.map(
+            lambda value: pd.notna(value) and not __import__("math").isfinite(float(value))
+        )
+        result[column] = converted.where(converted.map(
+            lambda value: pd.isna(value) or __import__("math").isfinite(float(value))
+        ))
 
     required_cost_columns = ["selling_price", "product_cost", "amazon_fees", "other_unit_costs"]
     costs_present = result[required_cost_columns].notna().all(axis=1)
@@ -57,6 +64,8 @@ def analyse_candidates(frame: pd.DataFrame) -> pd.DataFrame:
             notes.append("Costs cannot be negative")
         if not monthly_units_valid.loc[index]:
             notes.append("Monthly units cannot be negative")
+        if non_finite_inputs.loc[index].any():
+            notes.append("Numeric inputs must be finite; infinite values are invalid")
         validation_notes.append("; ".join(notes) if notes else "Inputs passed basic checks")
     result["validation_notes"] = validation_notes
 
