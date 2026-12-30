@@ -28,7 +28,7 @@ No supplier, Amazon seller, payment or order-processing account is connected. Th
 
 Amazon dropshipping requires the seller to remain the seller of record and comply with Amazon's dropshipping policy, including packaging, invoices and returns requirements. Retailer-to-customer forwarding that identifies another seller is not a compliant shortcut. Any real business account, contracts, tax obligations and customer-facing operations must be handled by an eligible adult who genuinely owns and operates the business.
 
-This project does not currently connect to live Amazon marketplace sales data or supplier APIs. Sample dashboard values are illustrative, not real sales, demand, competition, fees or supplier quotes. Imported values are not independently verified. Evidence completeness is not evidence verification.
+This project does not currently connect to live Amazon marketplace sales data or supplier APIs. The dashboard does not display sample sales or revenue figures. Imported values are not independently verified. Evidence completeness is not evidence verification.
 
 ## Run locally
 
