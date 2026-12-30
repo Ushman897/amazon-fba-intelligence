@@ -139,7 +139,7 @@ elif page == "Product Discovery":
                         trend_summary = analyse_trends(load_trend_observations(trend_match_file))
                         candidates = attach_trend_signals(candidates, trend_summary)
                         st.dataframe(
-                            candidates[["product", "trend_keyword", "trend_direction", "trend_change_points",
+                            candidates[["product", "review_status", "trend_keyword", "trend_direction", "trend_change_points",
                                         "trend_latest_interest", "trend_observations", "trend_region",
                                         "trend_review_notes"]],
                             use_container_width=True,
@@ -149,6 +149,7 @@ elif page == "Product Discovery":
                         st.error(f"Could not attach search-interest context: {exc}")
                 st.caption("Signal-source coverage counts correctly formatted price, demand and competition URLs (0–3). It does not assess whether a source is independent, authoritative or accurate.")
                 st.dataframe(candidates.sort_values("triage_score", ascending=False, na_position="last"), use_container_width=True, hide_index=True)
+                st.caption("Review status gives the main next step for each candidate. A ready status means only that the supplied fields passed basic checks; verify the sources and supplier independently.")
                 st.download_button(
                     "Download product triage results",
                     data=candidates.to_csv(index=False).encode("utf-8"),
