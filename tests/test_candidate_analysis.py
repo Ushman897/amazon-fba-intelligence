@@ -40,6 +40,31 @@ class CandidateAnalysisTests(unittest.TestCase):
         self.assertFalse(result["inputs_complete"])
         self.assertTrue(pd.isna(result["unit_profit"]))
 
+    def test_negative_costs_are_rejected_for_profit_calculation(self):
+        frame = pd.DataFrame([{
+            "Product": "Invalid cost",
+            "Selling Price": 20,
+            "Product Cost": -2,
+            "Amazon Fees": 4,
+            "Other Unit Costs": 1,
+        }])
+        result = analyse_candidates(frame).iloc[0]
+        self.assertFalse(result["inputs_complete"])
+        self.assertTrue(pd.isna(result["unit_profit"]))
+        self.assertIn("Costs cannot be negative", result["validation_notes"])
+
+    def test_zero_selling_price_is_rejected(self):
+        frame = pd.DataFrame([{
+            "Product": "Zero price",
+            "Selling Price": 0,
+            "Product Cost": 0,
+            "Amazon Fees": 0,
+            "Other Unit Costs": 0,
+        }])
+        result = analyse_candidates(frame).iloc[0]
+        self.assertFalse(result["inputs_complete"])
+        self.assertTrue(pd.isna(result["unit_profit"]))
+
     def test_blank_rows_are_ignored(self):
         frame = pd.DataFrame([
             {"Product": "Valid", "Selling Price": 10, "Product Cost": 3},
