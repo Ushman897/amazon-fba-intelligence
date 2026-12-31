@@ -194,7 +194,12 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         if complete:
             profit_points = round(max(0, min(40, (margin or 0) * 0.8)), 1)
             freshness_points = round(max(0, 25 - age * 0.5), 1)
-            demand_points = round(max(0, min(20, row["monthly_sales_estimate"] / 10)), 1)
+            if row["demand_evidence_type"] in {"Marketplace sales data (unverified)", "Third-party sales estimate"}:
+                demand_points = round(max(0, min(20, row["monthly_sales_estimate"] / 10)), 1)
+            else:
+                # Search interest, rank proxies and supplier claims are not sales
+                # observations, so they cannot contribute demand points.
+                demand_points = 0.0
             competition_points = round(max(0, 15 - row["competitor_count"] * 0.3), 1)
             score = round(profit_points + freshness_points + demand_points + competition_points, 1)
             band = "Review further" if score >= 60 else "Weak / investigate"
@@ -209,6 +214,10 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         scores.append(score if score is not None else pd.NA)
         bands.append(band)
         notes_text = "; ".join(issues) if issues else "Inputs complete; independently verify every source and estimate"
+        if row["demand_evidence_type"] in {"Marketplace rank proxy", "Search interest", "Supplier claim"}:
+            notes_text += "; this demand source is a proxy or claim, not sales evidence, so it receives 0 demand points"
+        elif row["demand_evidence_type"] in {"Marketplace sales data (unverified)", "Third-party sales estimate"}:
+            notes_text += "; demand points use an unverified supplied sales estimate and are not verified marketplace sales"
         if valid_signal_count == 3 and distinct_signal_host_count < 3:
             notes_text += "; all signal links share a host, so independent corroboration is not established"
         all_notes.append(notes_text)
