@@ -49,6 +49,23 @@ class ProductDiscoveryTests(unittest.TestCase):
 
         incomplete = analyse_discovery(pd.DataFrame([{"product": "No evidence"}])).iloc[0]
         self.assertTrue(all(pd.isna(incomplete[column]) for column in components))
+    def test_shared_evidence_host_is_flagged_without_claiming_independence(self):
+        frame = pd.DataFrame([{
+            "product": "Shared host example",
+            "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
+            "marketplace_fees": 4, "other_unit_costs": 1,
+            "monthly_sales_estimate": 100, "competitor_count": 10,
+            "source_url": "https://example.com/research",
+            "price_source_url": "https://example.com/price",
+            "demand_source_url": "https://example.com/demand",
+            "competition_source_url": "https://example.com/competition",
+            "observed_at": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d"),
+        }])
+        result = analyse_discovery(frame).iloc[0]
+        self.assertEqual(result["signal_source_host_count"], 1)
+        self.assertTrue(result["evidence_complete"])
+        self.assertIn("independent corroboration is not established", result["review_notes"])
+
     def test_score_components_respect_documented_caps(self):
         frame = pd.DataFrame([{
             "product": "Capped inputs",
