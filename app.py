@@ -106,6 +106,19 @@ elif page == "Product Discovery":
                 metric_cols[1].metric("Assessable with complete inputs", summary["assessable_candidates"])
                 metric_cols[2].metric("Blocked / needs evidence", summary["blocked_candidates"])
                 st.caption("Assessable means the supplied fields passed basic completeness checks; it does not mean the product or its sources are verified.")
+                demand_type_table = pd.DataFrame(
+                    [{"Demand evidence type": label, "Candidates": count}
+                     for label, count in summary["demand_evidence_counts"].items()]
+                )
+                if not demand_type_table.empty:
+                    st.subheader("Demand evidence classification")
+                    st.dataframe(demand_type_table, use_container_width=True, hide_index=True)
+                st.caption(
+                    "Demand evidence types distinguish marketplace sales data, third-party estimates, "
+                    "rank proxies, search interest and supplier claims. None is automatically verified; "
+                    "search interest, rank and supplier claims are not marketplace sales data. "
+                    "Unknown demand evidence types are flagged and block the triage score."
+                )
                 freshness_table = pd.DataFrame(
                     [{"Evidence freshness": label, "Candidates": count}
                      for label, count in summary["freshness_counts"].items()]
