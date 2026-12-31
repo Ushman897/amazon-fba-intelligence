@@ -114,12 +114,19 @@ elif page == "Product Discovery":
                     [{"Signal URL coverage": label, "Candidates": count}
                      for label, count in summary["source_coverage_counts"].items()]
                 )
+                host_diversity_table = pd.DataFrame(
+                    [{"Distinct source hosts": label, "Candidates": count}
+                     for label, count in summary["source_host_counts"].items()]
+                )
                 if not freshness_table.empty:
                     st.subheader("Candidate evidence freshness")
                     st.dataframe(freshness_table, use_container_width=True, hide_index=True)
                 if not coverage_table.empty:
                     st.subheader("Price, demand and competition source coverage")
                     st.dataframe(coverage_table, use_container_width=True, hide_index=True)
+                if not host_diversity_table.empty:
+                    st.subheader("Source host diversity")
+                    st.dataframe(host_diversity_table, use_container_width=True, hide_index=True)
                 issue_table = pd.DataFrame(
                     [{"Information gap": issue, "Candidates affected": count}
                      for issue, count in list(summary["issue_counts"].items())[:10]]
