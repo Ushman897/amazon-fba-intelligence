@@ -38,7 +38,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         "estimated_unit_profit", "estimated_margin_percent",
         "evidence_age_days", "evidence_freshness", "duplicate_candidate", "evidence_complete", "triage_score",
         "triage_band", "profit_points", "freshness_points", "demand_points", "competition_points",
-        "review_status", "demand_evidence_type", "valid_signal_source_count", "distinct_signal_source_count", "signal_source_host_count", "signal_source_coverage", "review_notes",
+        "review_status", "valid_signal_source_count", "distinct_signal_source_count", "signal_source_host_count", "signal_source_coverage", "review_notes",
     ]
     if frame is None or frame.empty:
         return pd.DataFrame(columns=output_columns)
