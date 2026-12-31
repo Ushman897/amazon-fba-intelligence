@@ -17,6 +17,8 @@ class ProductDiscoveryTests(unittest.TestCase):
             "delivery_cost": 2,
             "marketplace_fees": 4,
             "other_unit_costs": 1,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": 100,
             "competitor_count": 10,
             "source_url": "https://example.com/research",
@@ -36,6 +38,8 @@ class ProductDiscoveryTests(unittest.TestCase):
             "product": "Score breakdown",
             "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
             "marketplace_fees": 4, "other_unit_costs": 1,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": 100, "competitor_count": 10,
             "source_url": "https://example.com/research",
             "price_source_url": "https://example.com/price",
@@ -54,6 +58,8 @@ class ProductDiscoveryTests(unittest.TestCase):
             "product": "Shared host example",
             "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
             "marketplace_fees": 4, "other_unit_costs": 1,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": 100, "competitor_count": 10,
             "source_url": "https://example.com/research",
             "price_source_url": "https://example.com/price",
@@ -71,6 +77,8 @@ class ProductDiscoveryTests(unittest.TestCase):
             "product": "Capped inputs",
             "selling_price": 100, "supplier_cost": 0, "delivery_cost": 0,
             "marketplace_fees": 0, "other_unit_costs": 0,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": 100000, "competitor_count": 0,
             "source_url": "https://example.com/research",
             "price_source_url": "https://example.com/price",
@@ -98,6 +106,8 @@ class ProductDiscoveryTests(unittest.TestCase):
             "delivery_cost": 2,
             "marketplace_fees": 2,
             "other_unit_costs": 0,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": 30,
             "competitor_count": 4,
             "source_url": "https://example.com/item",
@@ -118,6 +128,8 @@ class ProductDiscoveryTests(unittest.TestCase):
             "delivery_cost": 2,
             "marketplace_fees": 4,
             "other_unit_costs": 1,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": float("inf"),
             "competitor_count": 10,
             "source_url": "https://example.com/research",
@@ -139,6 +151,8 @@ class ProductDiscoveryTests(unittest.TestCase):
             "delivery_cost": 2,
             "marketplace_fees": 4,
             "other_unit_costs": 1,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": 12.5,
             "competitor_count": 3.5,
             "source_url": "https://example.com/research",
@@ -158,6 +172,8 @@ class ProductDiscoveryTests(unittest.TestCase):
             "product": "Coverage example",
             "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
             "marketplace_fees": 4, "other_unit_costs": 1,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": 100, "competitor_count": 10,
             "source_url": "https://example.com/research",
             "price_source_url": "https://example.com/price",
@@ -176,6 +192,8 @@ class ProductDiscoveryTests(unittest.TestCase):
             "product": "Malformed port",
             "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
             "marketplace_fees": 4, "other_unit_costs": 1,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": 100, "competitor_count": 10,
             "source_url": "https://example.com:bad/research",
             "price_source_url": "https://example.com/price",
@@ -192,6 +210,8 @@ class ProductDiscoveryTests(unittest.TestCase):
             "product": "Reused source",
             "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
             "marketplace_fees": 4, "other_unit_costs": 1,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": 100, "competitor_count": 10,
             "source_url": "https://example.com/research",
             "price_source_url": "https://example.com/shared",
@@ -212,6 +232,8 @@ class ProductDiscoveryTests(unittest.TestCase):
             "product": "Independent source URLs",
             "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
             "marketplace_fees": 4, "other_unit_costs": 1,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": 100, "competitor_count": 10,
             "source_url": "https://example.com/research",
             "price_source_url": "https://example.com/price",
@@ -231,6 +253,8 @@ class ProductDiscoveryTests(unittest.TestCase):
             "delivery_cost": 2,
             "marketplace_fees": 4,
             "other_unit_costs": 1,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": 100,
             "competitor_count": 10,
             "source_url": "https://example.com/research",
@@ -251,6 +275,8 @@ class ProductDiscoveryTests(unittest.TestCase):
             "delivery_cost": 2,
             "marketplace_fees": 4,
             "other_unit_costs": 1,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": 100,
             "competitor_count": 10,
             "source_url": "https://example.com/research",
@@ -273,6 +299,8 @@ class ProductDiscoveryTests(unittest.TestCase):
             "delivery_cost": 2,
             "marketplace_fees": 4,
             "other_unit_costs": 1,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": 100,
             "competitor_count": 10,
             "source_url": "https://example.com/research",
@@ -295,6 +323,8 @@ class ProductDiscoveryTests(unittest.TestCase):
         base = {
             "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
             "marketplace_fees": 4, "other_unit_costs": 1,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": 100, "competitor_count": 10,
             "source_url": "https://example.com/research",
             "price_source_url": "https://example.com/price",
@@ -318,6 +348,8 @@ class ProductDiscoveryTests(unittest.TestCase):
         base = {
             "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
             "marketplace_fees": 4, "other_unit_costs": 1,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": 100, "competitor_count": 10,
             "source_url": "https://example.com/research",
             "observed_at": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d"),
@@ -341,6 +373,8 @@ class ProductDiscoveryTests(unittest.TestCase):
             "product": "Evidence type example",
             "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
             "marketplace_fees": 4, "other_unit_costs": 1,
+            "demand_evidence_type": "Third-party sales estimate",
+
             "monthly_sales_estimate": 100, "competitor_count": 10,
             "source_url": "https://example.com/research",
             "price_source_url": "https://example.com/price",
@@ -351,7 +385,8 @@ class ProductDiscoveryTests(unittest.TestCase):
         search = analyse_discovery(pd.DataFrame([{**base, "demand_evidence_type": "Google Trends"}])).iloc[0]
         self.assertEqual(search["demand_evidence_type"], "Search interest")
         self.assertTrue(search["evidence_complete"])
-        unknown = analyse_discovery(pd.DataFrame([base])).iloc[0]
+        unknown_base = {**base, "demand_evidence_type": ""}
+        unknown = analyse_discovery(pd.DataFrame([unknown_base])).iloc[0]
         self.assertEqual(unknown["demand_evidence_type"], "Other / unknown")
         self.assertFalse(unknown["evidence_complete"])
         self.assertIn("Demand evidence type is unknown", unknown["review_notes"])
