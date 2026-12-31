@@ -69,6 +69,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
 
     demand_aliases = {
         "marketplace sales data": "Marketplace sales data (unverified)",
+        "marketplace sales data (unverified)": "Marketplace sales data (unverified)",
         "amazon sales data": "Marketplace sales data (unverified)",
         "third-party sales estimate": "Third-party sales estimate",
         "third party sales estimate": "Third-party sales estimate",
