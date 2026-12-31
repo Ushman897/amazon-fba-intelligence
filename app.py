@@ -115,9 +115,10 @@ elif page == "Product Discovery":
                     st.dataframe(demand_type_table, use_container_width=True, hide_index=True)
                 st.caption(
                     "Demand evidence types distinguish marketplace sales data, third-party estimates, "
-                    "rank proxies, search interest and supplier claims. None is automatically verified; "
-                    "search interest, rank and supplier claims are not marketplace sales data. "
-                    "Unknown demand evidence types are flagged and block the triage score."
+                    "rank proxies, search interest and supplier claims. Only unverified marketplace "
+                    "or third-party sales estimates can contribute demand points; rank proxies, search "
+                    "interest and supplier claims receive zero. No source is automatically verified, "
+                    "and unknown demand evidence types block the triage score."
                 )
                 freshness_table = pd.DataFrame(
                     [{"Evidence freshness": label, "Candidates": count}
