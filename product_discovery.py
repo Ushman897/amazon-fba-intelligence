@@ -38,7 +38,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         "estimated_unit_profit", "estimated_margin_percent",
         "evidence_age_days", "evidence_freshness", "duplicate_candidate", "evidence_complete", "triage_score",
         "triage_band", "profit_points", "freshness_points", "demand_points", "competition_points",
-        "review_status", "valid_signal_source_count", "distinct_signal_source_count", "signal_source_coverage", "review_notes",
+        "review_status", "valid_signal_source_count", "distinct_signal_source_count", "signal_source_host_count", "signal_source_coverage", "review_notes",
     ]
     if frame is None or frame.empty:
         return pd.DataFrame(columns=output_columns)
@@ -88,7 +88,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     duplicate_flags = duplicate_key.duplicated(keep=False)
 
     profits, margins, ages, freshness, duplicates, complete_flags, scores, bands, all_notes = [], [], [], [], [], [], [], [], []
-    source_counts, distinct_source_counts, source_coverage, review_statuses = [], [], [], []
+    source_counts, distinct_source_counts, source_host_counts, source_coverage, review_statuses = [], [], [], [], []
     profit_scores, freshness_scores, demand_scores, competition_scores = [], [], [], []
     today = pd.Timestamp.now(tz="UTC").normalize()
     for position, (_, row) in enumerate(result.iterrows()):
@@ -121,6 +121,8 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
             parsed = urlparse(value)
             normalised_signal_urls.append((parsed.scheme.lower(), (parsed.hostname or "").lower(), parsed.port, (parsed.path or "/").rstrip("/") or "/", parsed.query, parsed.fragment))
         distinct_signal_count = len(set(normalised_signal_urls))
+        signal_hosts = {(urlparse(value).hostname or "").lower() for value in valid_signal_urls}
+        distinct_signal_host_count = len(signal_hosts)
         if valid_signal_count == 3 and distinct_signal_count < 3:
             issues.append("Price, demand and competition evidence URLs must be distinct")
         for label, url_col in signal_sources:
@@ -184,9 +186,13 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         complete_flags.append(complete)
         scores.append(score if score is not None else pd.NA)
         bands.append(band)
-        all_notes.append("; ".join(issues) if issues else "Inputs complete; independently verify every source and estimate")
+        notes_text = "; ".join(issues) if issues else "Inputs complete; independently verify every source and estimate"
+        if valid_signal_count == 3 and distinct_signal_host_count < 3:
+            notes_text += "; all signal links share a host, so independent corroboration is not established"
+        all_notes.append(notes_text)
         source_counts.append(valid_signal_count)
         distinct_source_counts.append(distinct_signal_count)
+        source_host_counts.append(distinct_signal_host_count)
         source_coverage.append(f"{valid_signal_count}/3 signal sources have valid URL formats")
         review_statuses.append(review_status)
         profit_scores.append(profit_points if profit_points is not None else pd.NA)
@@ -209,6 +215,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     result["review_status"] = review_statuses
     result["valid_signal_source_count"] = source_counts
     result["distinct_signal_source_count"] = distinct_source_counts
+    result["signal_source_host_count"] = source_host_counts
     result["signal_source_coverage"] = source_coverage
     result["review_notes"] = all_notes
     return result[output_columns].reset_index(drop=True)
