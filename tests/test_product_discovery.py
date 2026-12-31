@@ -336,6 +336,36 @@ class ProductDiscoveryTests(unittest.TestCase):
         self.assertEqual(summary["source_host_counts"]["1 distinct hosts"], 1)
         self.assertEqual(summary["source_host_counts"]["3 distinct hosts"], 1)
 
+    def test_demand_evidence_type_is_normalised_and_unknown_is_flagged(self):
+        base = {
+            "product": "Evidence type example",
+            "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
+            "marketplace_fees": 4, "other_unit_costs": 1,
+            "monthly_sales_estimate": 100, "competitor_count": 10,
+            "source_url": "https://example.com/research",
+            "price_source_url": "https://example.com/price",
+            "demand_source_url": "https://example.com/demand",
+            "competition_source_url": "https://example.com/competition",
+            "observed_at": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d"),
+        }
+        search = analyse_discovery(pd.DataFrame([{**base, "demand_evidence_type": "Google Trends"}])).iloc[0]
+        self.assertEqual(search["demand_evidence_type"], "Search interest")
+        self.assertTrue(search["evidence_complete"])
+        unknown = analyse_discovery(pd.DataFrame([base])).iloc[0]
+        self.assertEqual(unknown["demand_evidence_type"], "Other / unknown")
+        self.assertFalse(unknown["evidence_complete"])
+        self.assertIn("Demand evidence type is unknown", unknown["review_notes"])
+
+    def test_demand_evidence_summary_counts_categories(self):
+        frame = pd.DataFrame([
+            {"demand_evidence_type": "Search interest"},
+            {"demand_evidence_type": "Supplier claim"},
+            {"demand_evidence_type": "Search interest"},
+        ])
+        summary = summarise_product_discovery(frame)
+        self.assertEqual(summary["demand_evidence_counts"]["Search interest"], 2)
+        self.assertEqual(summary["demand_evidence_counts"]["Supplier claim"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
