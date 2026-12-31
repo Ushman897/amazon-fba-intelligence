@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 COLUMNS = [
-    "product", "trend_keyword", "selling_price", "supplier_cost", "delivery_cost",
+    "product", "trend_keyword", "demand_evidence_type", "selling_price", "supplier_cost", "delivery_cost",
     "marketplace_fees", "other_unit_costs", "monthly_sales_estimate",
     "competitor_count", "source_url", "price_source_url", "demand_source_url", "competition_source_url", "observed_at", "notes",
 ]
@@ -38,7 +38,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         "estimated_unit_profit", "estimated_margin_percent",
         "evidence_age_days", "evidence_freshness", "duplicate_candidate", "evidence_complete", "triage_score",
         "triage_band", "profit_points", "freshness_points", "demand_points", "competition_points",
-        "review_status", "valid_signal_source_count", "distinct_signal_source_count", "signal_source_host_count", "signal_source_coverage", "review_notes",
+        "review_status", "demand_evidence_type", "valid_signal_source_count", "distinct_signal_source_count", "signal_source_host_count", "signal_source_coverage", "review_notes",
     ]
     if frame is None or frame.empty:
         return pd.DataFrame(columns=output_columns)
@@ -48,6 +48,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     aliases = {
         "product": ["product", "product_name", "name"],
         "trend_keyword": ["trend_keyword", "search_keyword", "trend_term"],
+        "demand_evidence_type": ["demand_evidence_type", "demand_type", "demand_source_type"],
         "selling_price": ["selling_price", "amazon_price", "marketplace_price"],
         "supplier_cost": ["supplier_cost", "wholesale_price", "product_cost"],
         "delivery_cost": ["delivery_cost", "shipping_cost", "supplier_delivery"],
@@ -66,6 +67,25 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
         source = next((lookup[n] for n in names if n in lookup), None)
         result[target] = frame[source] if source is not None else ""
 
+    demand_aliases = {
+        "marketplace sales data": "Marketplace sales data (unverified)",
+        "amazon sales data": "Marketplace sales data (unverified)",
+        "third-party sales estimate": "Third-party sales estimate",
+        "third party sales estimate": "Third-party sales estimate",
+        "marketplace rank proxy": "Marketplace rank proxy",
+        "best sellers rank": "Marketplace rank proxy",
+        "bsr": "Marketplace rank proxy",
+        "search interest": "Search interest",
+        "google trends": "Search interest",
+        "supplier claim": "Supplier claim",
+        "other / unknown": "Other / unknown",
+        "unknown": "Other / unknown",
+        "": "Other / unknown",
+    }
+    raw_demand_type = result["demand_evidence_type"].fillna("").astype(str).str.strip()
+    result["demand_evidence_type"] = raw_demand_type.map(
+        lambda value: demand_aliases.get(value.casefold(), "Other / unknown")
+    )
     result["product"] = result["product"].fillna("").astype(str).str.strip()
     result = result[result["product"].ne("")].copy()
     if result.empty:
@@ -134,6 +154,8 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
             issues.append("Missing or invalid observation date")
         elif age < 0:
             issues.append("Observation date is in the future")
+        if row["demand_evidence_type"] == "Other / unknown":
+            issues.append("Demand evidence type is unknown; identify whether the estimate is sales data, a proxy or an unverified claim")
         if pd.isna(row["monthly_sales_estimate"]) or row["monthly_sales_estimate"] < 0:
             issues.append("Missing or invalid monthly demand estimate")
         elif not float(row["monthly_sales_estimate"]).is_integer():
@@ -213,6 +235,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     result["demand_points"] = demand_scores
     result["competition_points"] = competition_scores
     result["review_status"] = review_statuses
+    result["demand_evidence_type"] = result["demand_evidence_type"]
     result["valid_signal_source_count"] = source_counts
     result["distinct_signal_source_count"] = distinct_source_counts
     result["signal_source_host_count"] = source_host_counts
@@ -230,12 +253,14 @@ def summarise_product_discovery(candidates: pd.DataFrame) -> dict:
             "freshness_counts": {},
             "source_coverage_counts": {},
             "source_host_counts": {},
+            "demand_evidence_counts": {},
             "issue_counts": {},
         }
 
     complete = candidates.get("evidence_complete", pd.Series(False, index=candidates.index)).fillna(False).astype(bool)
     freshness = candidates.get("evidence_freshness", pd.Series("Unknown", index=candidates.index)).fillna("Unknown")
     coverage = candidates.get("valid_signal_source_count", pd.Series(0, index=candidates.index)).fillna(0)
+    demand_types = candidates.get("demand_evidence_type", pd.Series("Other / unknown", index=candidates.index)).fillna("Other / unknown")
     host_counts = candidates.get("signal_source_host_count", pd.Series(0, index=candidates.index)).fillna(0)
     issue_counts = {}
     notes = candidates.get("review_notes", pd.Series("", index=candidates.index)).fillna("").astype(str)
@@ -255,5 +280,6 @@ def summarise_product_discovery(candidates: pd.DataFrame) -> dict:
             for k, v in coverage.value_counts(dropna=False).sort_index().items()
         },
         "source_host_counts": {str(int(k)) + " distinct hosts": int(v) for k, v in host_counts.value_counts(dropna=False).sort_index().items()},
+        "demand_evidence_counts": {str(k): int(v) for k, v in demand_types.value_counts(dropna=False).items()},
         "issue_counts": dict(sorted(issue_counts.items(), key=lambda item: (-item[1], item[0]))),
     }
