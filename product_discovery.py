@@ -229,12 +229,14 @@ def summarise_product_discovery(candidates: pd.DataFrame) -> dict:
             "blocked_candidates": 0,
             "freshness_counts": {},
             "source_coverage_counts": {},
+            "source_host_counts": {},
             "issue_counts": {},
         }
 
     complete = candidates.get("evidence_complete", pd.Series(False, index=candidates.index)).fillna(False).astype(bool)
     freshness = candidates.get("evidence_freshness", pd.Series("Unknown", index=candidates.index)).fillna("Unknown")
     coverage = candidates.get("valid_signal_source_count", pd.Series(0, index=candidates.index)).fillna(0)
+    host_counts = candidates.get("signal_source_host_count", pd.Series(0, index=candidates.index)).fillna(0)
     issue_counts = {}
     notes = candidates.get("review_notes", pd.Series("", index=candidates.index)).fillna("").astype(str)
     for note in notes[~complete]:
@@ -252,5 +254,6 @@ def summarise_product_discovery(candidates: pd.DataFrame) -> dict:
             f"{int(k)}/3 valid signal URLs": int(v)
             for k, v in coverage.value_counts(dropna=False).sort_index().items()
         },
+        "source_host_counts": {str(int(k)) + " distinct hosts": int(v) for k, v in host_counts.value_counts(dropna=False).sort_index().items()},
         "issue_counts": dict(sorted(issue_counts.items(), key=lambda item: (-item[1], item[0]))),
     }
