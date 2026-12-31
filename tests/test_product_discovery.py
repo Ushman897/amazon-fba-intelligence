@@ -391,6 +391,47 @@ class ProductDiscoveryTests(unittest.TestCase):
         self.assertFalse(unknown["evidence_complete"])
         self.assertIn("Demand evidence type is unknown", unknown["review_notes"])
 
+    def test_proxy_and_claim_demand_types_receive_zero_demand_points(self):
+        base = {
+            "product": "Demand evidence policy",
+            "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
+            "marketplace_fees": 4, "other_unit_costs": 1,
+            "monthly_sales_estimate": 100, "competitor_count": 10,
+            "source_url": "https://example.com/research",
+            "price_source_url": "https://example.com/price",
+            "demand_source_url": "https://example.com/demand",
+            "competition_source_url": "https://example.com/competition",
+            "observed_at": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d"),
+        }
+        for evidence_type in ["Marketplace rank proxy", "Search interest", "Supplier claim"]:
+            with self.subTest(evidence_type=evidence_type):
+                result = analyse_discovery(pd.DataFrame([{
+                    **base, "demand_evidence_type": evidence_type
+                }])).iloc[0]
+                self.assertTrue(result["evidence_complete"])
+                self.assertEqual(result["demand_points"], 0.0)
+                self.assertIn("receives 0 demand points", result["review_notes"])
+
+    def test_unverified_sales_estimate_categories_can_score_but_are_labelled_unverified(self):
+        base = {
+            "product": "Unverified estimate policy",
+            "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
+            "marketplace_fees": 4, "other_unit_costs": 1,
+            "monthly_sales_estimate": 100, "competitor_count": 10,
+            "source_url": "https://example.com/research",
+            "price_source_url": "https://example.com/price",
+            "demand_source_url": "https://example.com/demand",
+            "competition_source_url": "https://example.com/competition",
+            "observed_at": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d"),
+        }
+        for evidence_type in ["Marketplace sales data (unverified)", "Third-party sales estimate"]:
+            with self.subTest(evidence_type=evidence_type):
+                result = analyse_discovery(pd.DataFrame([{
+                    **base, "demand_evidence_type": evidence_type
+                }])).iloc[0]
+                self.assertEqual(result["demand_points"], 10.0)
+                self.assertIn("unverified supplied sales estimate", result["review_notes"])
+
     def test_demand_evidence_summary_counts_categories(self):
         frame = pd.DataFrame([
             {"demand_evidence_type": "Search interest"},
