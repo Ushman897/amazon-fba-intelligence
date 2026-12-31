@@ -314,5 +314,28 @@ class ProductDiscoveryTests(unittest.TestCase):
         self.assertEqual(result.loc[3, "review_status"], "Blocked - refresh stale evidence")
 
 
+    def test_discovery_summary_counts_source_host_diversity(self):
+        base = {
+            "selling_price": 25, "supplier_cost": 8, "delivery_cost": 2,
+            "marketplace_fees": 4, "other_unit_costs": 1,
+            "monthly_sales_estimate": 100, "competitor_count": 10,
+            "source_url": "https://example.com/research",
+            "observed_at": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d"),
+        }
+        frame = pd.DataFrame([
+            {"product": "One host", **base,
+             "price_source_url": "https://example.com/price",
+             "demand_source_url": "https://example.com/demand",
+             "competition_source_url": "https://example.com/competition"},
+            {"product": "Three hosts", **base,
+             "price_source_url": "https://prices.example.org/item",
+             "demand_source_url": "https://demand.example.net/item",
+             "competition_source_url": "https://competition.example.edu/item"},
+        ])
+        summary = summarise_product_discovery(analyse_discovery(frame))
+        self.assertEqual(summary["source_host_counts"]["1 distinct hosts"], 1)
+        self.assertEqual(summary["source_host_counts"]["3 distinct hosts"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
