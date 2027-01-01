@@ -56,7 +56,7 @@ def analyse_supplier_offers(frame: pd.DataFrame) -> pd.DataFrame:
     if frame is None or frame.empty:
         return pd.DataFrame(columns=COLUMNS + ["landed_supplier_cost", "evidence_age_days", "evidence_freshness", "review_status", "review_notes"])
 
-    lookup = {str(col).strip().lower(): col for col in frame.columns}
+    lookup = {str(col).strip().lower().replace(" ", "_").replace("-", "_"): col for col in frame.columns}
     result = pd.DataFrame(index=frame.index)
     for target, aliases in ALIASES.items():
         source = next((lookup[a] for a in aliases if a in lookup), None)
