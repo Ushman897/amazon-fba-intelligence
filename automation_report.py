@@ -19,7 +19,7 @@ SCHEMAS = {
     "product_discovery": {
         "product", "selling_price", "supplier_cost", "delivery_cost",
         "marketplace_fees", "other_unit_costs", "monthly_sales_estimate",
-        "competitor_count", "source_url", "price_source_url",
+        "competitor_count", "demand_evidence_type", "source_url", "price_source_url",
         "demand_source_url", "competition_source_url", "observed_at",
     },
     "supplier_offers": {
