@@ -56,6 +56,14 @@ class AutomationReportTests(unittest.TestCase):
         }])
         self.assertEqual(report["status"], "needs_attention")
 
+    def test_malformed_rows_prevent_file_from_being_usable(self):
+        report = build_report([{
+            "readable": True, "data_rows": 3, "malformed_rows": 1,
+            "schema_type": "product_discovery", "missing_required_columns": [],
+        }])
+        self.assertEqual(report["status"], "needs_attention")
+        self.assertEqual(report["structurally_usable_csv_files"], 0)
+
     def test_unreadable_file_needs_attention(self):
         report = build_report([{
             "readable": False, "data_rows": 0, "schema_type": "unreadable",
