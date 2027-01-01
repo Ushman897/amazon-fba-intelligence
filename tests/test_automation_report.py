@@ -174,6 +174,39 @@ class AutomationReportTests(unittest.TestCase):
         self.assertEqual(result["malformed_rows"], 1)
         self.assertTrue(any("different number of fields" in warning for warning in result["warnings"]))
 
+    def test_inspect_csv_recognises_raw_google_trends_export_with_metadata(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "trends.csv"
+            path.write_text(
+                "Category: All categories\\n"
+                "Week,desk organiser,storage basket\\n"
+                "2026-12-06,45,20\\n"
+                "2026-12-13,52,24\\n",
+                encoding="utf-8",
+            )
+            result = inspect_csv(path)
+        self.assertTrue(result["readable"])
+        self.assertEqual(result["schema_type"], "search_trends")
+        self.assertEqual(result["schema_format"], "google_trends_raw_export")
+        self.assertEqual(result["metadata_rows_before_header"], 1)
+        self.assertEqual(result["data_rows"], 2)
+        self.assertEqual(result["malformed_rows"], 0)
+
+    def test_inspect_csv_recognises_raw_google_trends_export_without_metadata(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "trends.csv"
+            path.write_text(
+                "Week,desk organiser\\n"
+                "2026-12-06,45\\n"
+                "2026-12-13,52\\n",
+                encoding="utf-8",
+            )
+            result = inspect_csv(path)
+        self.assertEqual(result["schema_type"], "search_trends")
+        self.assertEqual(result["schema_format"], "google_trends_raw_export")
+        self.assertEqual(result["metadata_rows_before_header"], 0)
+        self.assertEqual(result["data_rows"], 2)
+
     def test_inspect_csv_reports_strict_csv_parse_error(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "broken.csv"
