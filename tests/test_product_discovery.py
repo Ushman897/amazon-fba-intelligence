@@ -9,6 +9,21 @@ class ProductDiscoveryTests(unittest.TestCase):
         self.assertIn("selling_price", discovery_template().columns)
         self.assertIn("source_url", discovery_template().columns)
 
+    def test_hyphenated_headers_are_normalised(self):
+        frame = pd.DataFrame([{
+            "product-name": "Header test", "selling-price": 20, "supplier-cost": 5,
+            "delivery-cost": 1, "marketplace-fees": 3, "other-unit-costs": 1,
+            "demand-type": "Search interest", "monthly-units": 20, "competitors": 4,
+            "evidence-url": "https://example.com/general",
+            "price-evidence-url": "https://example.com/price",
+            "demand-evidence-url": "https://example.com/demand",
+            "competition-evidence-url": "https://example.com/competition",
+            "date-observed": "2026-12-31",
+        }])
+        result = analyse_discovery(frame).iloc[0]
+        self.assertTrue(result["evidence_complete"])
+        self.assertEqual(result["product"], "Header test")
+
     def test_complete_observation_gets_transparent_triage(self):
         frame = pd.DataFrame([{
             "product": "Sample organiser",
