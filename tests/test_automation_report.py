@@ -82,6 +82,35 @@ class AutomationReportTests(unittest.TestCase):
         }])
         self.assertEqual(report["status"], "needs_attention")
 
+    def test_conflicting_alias_columns_prevent_file_from_being_usable(self):
+        report = build_report([{
+            "readable": True, "data_rows": 2, "malformed_rows": 0,
+            "canonical_header_conflicts": [
+                {"field": "selling_price", "headers": ["selling_price", "amazon_price"]}
+            ],
+            "schema_type": "product_discovery", "missing_required_columns": [],
+        }])
+        self.assertEqual(report["status"], "needs_attention")
+        self.assertEqual(report["structurally_usable_csv_files"], 0)
+
+    def test_inspect_csv_flags_two_aliases_for_same_field(self):
+        headers = [
+            "product", "selling_price", "amazon_price", "supplier_cost",
+            "delivery_cost", "marketplace_fees", "other_unit_costs",
+            "monthly_sales_estimate", "competitor_count", "demand_evidence_type",
+            "source_url", "price_source_url", "demand_source_url",
+            "competition_source_url", "observed_at",
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "conflicting_aliases.csv"
+            path.write_text(",".join(headers) + "\n" + ",".join(["x"] * len(headers)) + "\n", encoding="utf-8")
+            result = inspect_csv(path)
+        self.assertEqual(
+            result["canonical_header_conflicts"],
+            [{"field": "selling_price", "headers": ["selling_price", "amazon_price"]}],
+        )
+        self.assertTrue(any("Multiple columns map to selling_price" in warning for warning in result["warnings"]))
+
     def test_duplicate_normalised_headers_prevent_file_from_being_usable(self):
         report = build_report([{
             "readable": True, "data_rows": 3, "malformed_rows": 0,
