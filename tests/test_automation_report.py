@@ -77,7 +77,7 @@ class AutomationReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "research.csv"
             path.write_text(
-                ",".join(headers) + "\\n" + ",".join(valid_row) + "\\n\\nshort,row\\n",
+                ",".join(headers) + "\n" + ",".join(valid_row) + "\n\nshort,row\n",
                 encoding="utf-8",
             )
             result = inspect_csv(path)
@@ -90,7 +90,7 @@ class AutomationReportTests(unittest.TestCase):
     def test_inspect_csv_reports_strict_csv_parse_error(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "broken.csv"
-            path.write_text('a,b\\n"unfinished,value\\n', encoding="utf-8")
+            path.write_text('a,b\n"unfinished,value\n', encoding="utf-8")
             result = inspect_csv(path)
         self.assertFalse(result["readable"])
         self.assertEqual(result["schema_type"], "unreadable")
