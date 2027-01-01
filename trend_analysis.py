@@ -37,7 +37,7 @@ def analyse_trends(frame: pd.DataFrame) -> pd.DataFrame:
                "source_url", "review_notes"]
     if frame is None or frame.empty:
         return pd.DataFrame(columns=columns)
-    lookup = {str(c).strip().lower().replace(" ", "_"): c for c in frame.columns}
+    lookup = {str(c).strip().lower().replace(" ", "_").replace("-", "_"): c for c in frame.columns}
     aliases = {
         "keyword": ["keyword", "search_term", "query", "product"],
         "observed_at": ["observed_at", "date", "week", "month"],
