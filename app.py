@@ -3,7 +3,7 @@ import pandas as pd
 import plotly.express as px
 
 from product_discovery import analyse_discovery, discovery_template, summarise_product_discovery
-from trend_analysis import analyse_trends, trends_template, attach_trend_signals, parse_google_trends_export
+from trend_analysis import analyse_trends, trends_template, attach_trend_signals, parse_google_trends_export, is_normalised_trends_frame
 from data_sources import import_products_csv
 from candidate_analysis import analyse_candidates, candidate_template
 from evidence_register import analyse_evidence, evidence_template, summarise_evidence
@@ -15,8 +15,7 @@ def load_trend_observations(uploaded_file):
     """Accept either the app's normalised template or a raw Google Trends export."""
     content = uploaded_file.getvalue()
     normalised = pd.read_csv(pd.io.common.BytesIO(content))
-    normalised_columns = {str(column).strip().lower() for column in normalised.columns}
-    if {"keyword", "observed_at", "interest_index"}.issubset(normalised_columns):
+    if is_normalised_trends_frame(normalised):
         return normalised
     raw = pd.read_csv(pd.io.common.BytesIO(content), header=None)
     return parse_google_trends_export(raw)
