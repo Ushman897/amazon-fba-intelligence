@@ -115,6 +115,7 @@ def build_report(inspected: list[dict]) -> dict:
         and item.get("data_rows", 0) > 0
         and item.get("schema_type") in SCHEMAS
         and not item.get("missing_required_columns")
+        and item.get("malformed_rows", 0) == 0
     )
     if usable:
         status_label = "ready_for_review"
