@@ -47,6 +47,15 @@ class AutomationReportTests(unittest.TestCase):
         self.assertEqual(result["schema_type"], "product_discovery")
         self.assertEqual(result["missing_required_columns"], [])
 
+    def test_recognises_supplier_alias_headers(self):
+        result = classify_headers([
+            "vendor", "item", "listing_url", "supplier_price", "postage",
+            "ship_to", "lead_time_days", "availability", "fulfilment_terms",
+            "neutral_packaging_confirmed", "return_policy", "checked_at", "source",
+        ])
+        self.assertEqual(result["schema_type"], "supplier_offers")
+        self.assertEqual(result["missing_required_columns"], [])
+
     def test_recognises_search_trend_alias_headers(self):
         result = classify_headers([
             "search_term", "date", "interest", "geo", "evidence_url",
