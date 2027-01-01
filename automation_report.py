@@ -123,6 +123,18 @@ def inspect_csv(path: Path) -> dict:
                     malformed_rows += 1
         schema = classify_headers(headers)
         warnings = []
+        normalised_headers = [
+            str(header).strip().lower().replace(" ", "_").replace("-", "_")
+            for header in headers
+        ]
+        duplicate_headers = sorted({
+            header for header in normalised_headers
+            if normalised_headers.count(header) > 1
+        })
+        if duplicate_headers:
+            warnings.append(
+                "Duplicate header(s) after normalisation: " + ", ".join(duplicate_headers)
+            )
         if not headers:
             warnings.append("CSV has no header row")
         if rows == 0:
@@ -141,6 +153,7 @@ def inspect_csv(path: Path) -> dict:
             "data_rows": rows,
             "blank_rows": blank_rows,
             "malformed_rows": malformed_rows,
+            "duplicate_headers": duplicate_headers,
             "readable": True,
             **schema,
             "warnings": warnings,
@@ -167,6 +180,7 @@ def build_report(inspected: list[dict]) -> dict:
         and item.get("schema_type") in SCHEMAS
         and not item.get("missing_required_columns")
         and item.get("malformed_rows", 0) == 0
+        and not item.get("duplicate_headers")
     )
     if usable:
         status_label = "ready_for_review"
