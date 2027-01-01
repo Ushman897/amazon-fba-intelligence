@@ -11,6 +11,16 @@ class TrendAnalysisTests(unittest.TestCase):
         frame = pd.DataFrame(columns=["search_term", "date", "other"])
         self.assertFalse(is_normalised_trends_frame(frame))
 
+    def test_hyphenated_alias_headers_are_analysed(self):
+        frame = pd.DataFrame([
+            {"search-term": "lamp", "observed-at": "2026-01-01", "interest-index": 20},
+            {"search-term": "lamp", "observed-at": "2026-02-01", "interest-index": 35},
+        ])
+        self.assertTrue(is_normalised_trends_frame(frame))
+        result = analyse_trends(frame).iloc[0]
+        self.assertEqual(result["direction"], "Rising")
+        self.assertEqual(result["observations"], 2)
+
     def test_template_columns(self):
         self.assertEqual(list(trends_template().columns),
                          ["keyword", "observed_at", "interest_index", "region", "source_url"])
