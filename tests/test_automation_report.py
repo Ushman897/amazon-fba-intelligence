@@ -178,10 +178,10 @@ class AutomationReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "trends.csv"
             path.write_text(
-                "Category: All categories\\n"
-                "Week,desk organiser,storage basket\\n"
-                "2026-12-06,45,20\\n"
-                "2026-12-13,52,24\\n",
+                "Category: All categories\n"
+                "Week,desk organiser,storage basket\n"
+                "2026-12-06,45,20\n"
+                "2026-12-13,52,24\n",
                 encoding="utf-8",
             )
             result = inspect_csv(path)
@@ -196,9 +196,9 @@ class AutomationReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "trends.csv"
             path.write_text(
-                "Week,desk organiser\\n"
-                "2026-12-06,45\\n"
-                "2026-12-13,52\\n",
+                "Week,desk organiser\n"
+                "2026-12-06,45\n"
+                "2026-12-13,52\n",
                 encoding="utf-8",
             )
             result = inspect_csv(path)
