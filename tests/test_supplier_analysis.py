@@ -10,6 +10,19 @@ class SupplierAnalysisTests(unittest.TestCase):
         self.assertIn("supplier_name", supplier_template().columns)
         self.assertIn("blind_shipping_confirmed", supplier_template().columns)
 
+    def test_spaced_and_hyphenated_headers_are_normalised(self):
+        frame = pd.DataFrame([{
+            "supplier-name": "Example Supplier", "product-name": "Desk organiser",
+            "product-url": "https://supplier.example/product/1", "wholesale-price": 8,
+            "shipping-cost": 2, "destination": "UK", "dispatch-days": 3,
+            "stock-status": "In stock", "dropshipping-terms": "Direct fulfilment stated",
+            "blind-shipping-confirmed": "yes", "returns-policy-url": "https://supplier.example/returns",
+            "observed-at": "2026-12-31", "source-url": "https://supplier.example/item",
+        }])
+        result = analyse_supplier_offers(frame).iloc[0]
+        self.assertEqual(result["supplier_name"], "Example Supplier")
+        self.assertEqual(result["review_status"], "Ready for manual verification")
+
     def test_complete_offer_is_flagged_for_manual_verification(self):
         frame = pd.DataFrame([{
             "supplier": "Example Supplier",
