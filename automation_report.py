@@ -31,18 +31,68 @@ SCHEMAS = {
     "search_trends": {"keyword", "observed_at", "interest_index", "region", "source_url"},
 }
 
+# Keep the scheduled health check aligned with the aliases accepted by the
+# interactive analysis modules. A recognised alias counts as its canonical field.
+HEADER_ALIASES = {
+    "product_discovery": {
+        "product": {"product_name", "name"},
+        "selling_price": {"amazon_price", "marketplace_price"},
+        "supplier_cost": {"wholesale_price", "product_cost"},
+        "delivery_cost": {"shipping_cost", "supplier_delivery"},
+        "marketplace_fees": {"amazon_fees", "fees"},
+        "other_unit_costs": {"other_costs"},
+        "monthly_sales_estimate": {"monthly_units", "monthly_sales"},
+        "competitor_count": {"competitors"},
+        "demand_evidence_type": {"demand_type", "demand_source_type"},
+        "source_url": {"evidence_url", "url"},
+        "price_source_url": {"price_evidence_url"},
+        "demand_source_url": {"demand_evidence_url"},
+        "competition_source_url": {"competition_evidence_url"},
+        "observed_at": {"date_observed", "checked_at"},
+    },
+    "supplier_offers": {
+        "supplier_name": {"supplier"},
+        "product": {"product_name", "item"},
+        "product_url": {"url"},
+        "wholesale_price": {"supplier_cost", "product_cost"},
+        "shipping_cost": {"delivery_cost", "supplier_delivery"},
+        "estimated_dispatch_days": {"dispatch_days"},
+        "stock_status": {"availability"},
+        "dropshipping_terms": {"dropship_terms"},
+        "blind_shipping_confirmed": {"blind_shipping"},
+        "returns_policy_url": {"returns_url"},
+        "observed_at": {"date_observed", "checked_at"},
+        "source_url": {"evidence_url"},
+    },
+    "search_trends": {
+        "keyword": {"search_term", "query", "product"},
+        "observed_at": {"date", "week", "month"},
+        "interest_index": {"interest", "search_interest", "value"},
+        "region": {"geo", "country"},
+        "source_url": {"url", "evidence_url"},
+    },
+}
+
 
 def classify_headers(headers: list[str]) -> dict:
     normalised = {
         str(header).strip().lower().replace(" ", "_").replace("-", "_")
         for header in headers
     }
+    classifications = []
     for name, required in SCHEMAS.items():
-        if required.issubset(normalised):
+        aliases = HEADER_ALIASES.get(name, {})
+        canonical = set(normalised)
+        for field, alternatives in aliases.items():
+            if normalised & alternatives:
+                canonical.add(field)
+        matched = required & canonical
+        classifications.append((name, required, matched))
+        if required.issubset(canonical):
             return {"schema_type": name, "missing_required_columns": []}
-    name, required = max(SCHEMAS.items(), key=lambda item: len(item[1] & normalised))
-    if normalised & required:
-        return {"schema_type": name, "missing_required_columns": sorted(required - normalised)}
+    name, required, matched = max(classifications, key=lambda item: len(item[2]))
+    if matched:
+        return {"schema_type": name, "missing_required_columns": sorted(required - matched)}
     return {"schema_type": "unrecognised", "missing_required_columns": []}
 
 
