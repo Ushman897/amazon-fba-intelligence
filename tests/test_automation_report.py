@@ -1,6 +1,8 @@
+import tempfile
 import unittest
+from pathlib import Path
 
-from automation_report import build_report, classify_headers
+from automation_report import build_report, classify_headers, inspect_csv
 
 
 class AutomationReportTests(unittest.TestCase):
@@ -60,6 +62,38 @@ class AutomationReportTests(unittest.TestCase):
             "missing_required_columns": [],
         }])
         self.assertEqual(report["status"], "needs_attention")
+
+
+    def test_inspect_csv_ignores_blank_rows_and_flags_wrong_width(self):
+        headers = [
+            "product", "selling_price", "supplier_cost", "delivery_cost",
+            "marketplace_fees", "other_unit_costs", "monthly_sales_estimate",
+            "competitor_count", "demand_evidence_type", "source_url", "price_source_url",
+            "demand_source_url", "competition_source_url", "observed_at",
+        ]
+        valid_row = ["Widget", "10", "3", "1", "2", "0", "50", "4",
+                     "Third-party sales estimate", "https://a.example",
+                     "https://b.example", "https://c.example", "https://d.example", "2027-01-01"]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "research.csv"
+            path.write_text(
+                ",".join(headers) + "\\n" + ",".join(valid_row) + "\\n\\nshort,row\\n",
+                encoding="utf-8",
+            )
+            result = inspect_csv(path)
+        self.assertTrue(result["readable"])
+        self.assertEqual(result["data_rows"], 2)
+        self.assertEqual(result["blank_rows"], 1)
+        self.assertEqual(result["malformed_rows"], 1)
+        self.assertTrue(any("different number of fields" in warning for warning in result["warnings"]))
+
+    def test_inspect_csv_reports_strict_csv_parse_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "broken.csv"
+            path.write_text('a,b\\n"unfinished,value\\n', encoding="utf-8")
+            result = inspect_csv(path)
+        self.assertFalse(result["readable"])
+        self.assertEqual(result["schema_type"], "unreadable")
 
     def test_no_files_waits_for_research_data(self):
         report = build_report([])
