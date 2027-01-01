@@ -31,7 +31,7 @@ jobs:
 
       - name: Check Python syntax
         run: |
-          python -m py_compile app.py data_sources.py candidate_analysis.py evidence_register.py supplier_analysis.py product_discovery.py trend_analysis.py
+          python -m py_compile app.py data_sources.py candidate_analysis.py evidence_register.py supplier_analysis.py product_discovery.py trend_analysis.py automation_report.py
 
       - name: Check imports
         run: |
