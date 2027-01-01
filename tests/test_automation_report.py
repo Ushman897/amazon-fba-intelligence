@@ -8,11 +8,22 @@ class AutomationReportTests(unittest.TestCase):
         result = classify_headers([
             "product", "selling_price", "supplier_cost", "delivery_cost",
             "marketplace_fees", "other_unit_costs", "monthly_sales_estimate",
-            "competitor_count", "source_url", "price_source_url",
+            "competitor_count", "demand_evidence_type", "source_url", "price_source_url",
             "demand_source_url", "competition_source_url", "observed_at",
         ])
         self.assertEqual(result["schema_type"], "product_discovery")
         self.assertEqual(result["missing_required_columns"], [])
+
+
+    def test_product_template_without_demand_type_is_incomplete(self):
+        result = classify_headers([
+            "product", "selling_price", "supplier_cost", "delivery_cost",
+            "marketplace_fees", "other_unit_costs", "monthly_sales_estimate",
+            "competitor_count", "source_url", "price_source_url",
+            "demand_source_url", "competition_source_url", "observed_at",
+        ])
+        self.assertEqual(result["schema_type"], "product_discovery")
+        self.assertEqual(result["missing_required_columns"], ["demand_evidence_type"])
 
     def test_flags_incomplete_supplier_template(self):
         result = classify_headers([
