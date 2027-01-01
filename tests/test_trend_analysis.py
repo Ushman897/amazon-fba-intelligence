@@ -1,8 +1,16 @@
 import unittest
 import pandas as pd
-from trend_analysis import analyse_trends, trends_template, attach_trend_signals, parse_google_trends_export
+from trend_analysis import analyse_trends, trends_template, attach_trend_signals, parse_google_trends_export, is_normalised_trends_frame
 
 class TrendAnalysisTests(unittest.TestCase):
+    def test_normalised_trend_alias_headers_are_recognised(self):
+        frame = pd.DataFrame(columns=["search_term", "date", "interest"])
+        self.assertTrue(is_normalised_trends_frame(frame))
+
+    def test_incomplete_trend_headers_are_not_recognised_as_normalised(self):
+        frame = pd.DataFrame(columns=["search_term", "date", "other"])
+        self.assertFalse(is_normalised_trends_frame(frame))
+
     def test_template_columns(self):
         self.assertEqual(list(trends_template().columns),
                          ["keyword", "observed_at", "interest_index", "region", "source_url"])
