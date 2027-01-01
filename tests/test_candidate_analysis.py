@@ -6,6 +6,16 @@ from candidate_analysis import analyse_candidates, candidate_template
 
 
 class CandidateAnalysisTests(unittest.TestCase):
+    def test_hyphenated_headers_are_normalised(self):
+        frame = pd.DataFrame([{
+            "product": "Header test", "selling-price": 20, "product-cost": 6,
+            "amazon-fees": 4, "other-unit-costs": 1,
+            "evidence-url": "https://example.com/source",
+        }])
+        result = analyse_candidates(frame).iloc[0]
+        self.assertEqual(result["unit_profit"], 9)
+        self.assertTrue(result["inputs_complete"])
+
     def test_unit_economics_are_calculated_from_inputs(self):
         frame = pd.DataFrame([{
             "Product": "Demo item",
