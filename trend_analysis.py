@@ -11,6 +11,26 @@ TEMPLATE_COLUMNS = ["keyword", "observed_at", "interest_index", "region", "sourc
 def trends_template() -> pd.DataFrame:
     return pd.DataFrame(columns=TEMPLATE_COLUMNS)
 
+
+def is_normalised_trends_frame(frame: pd.DataFrame) -> bool:
+    """Return whether a CSV frame has the minimum normalised trend fields.
+
+    Accept the same common aliases as analyse_trends so the app does not
+    mistakenly send a normalised CSV through the raw Google Trends parser.
+    """
+    if frame is None:
+        return False
+    columns = {
+        str(column).strip().lower().replace(" ", "_").replace("-", "_")
+        for column in frame.columns
+    }
+    aliases = {
+        "keyword": {"keyword", "search_term", "query", "product"},
+        "observed_at": {"observed_at", "date", "week", "month"},
+        "interest_index": {"interest_index", "interest", "search_interest", "value"},
+    }
+    return all(columns & choices for choices in aliases.values())
+
 def analyse_trends(frame: pd.DataFrame) -> pd.DataFrame:
     columns = ["keyword", "region", "observations", "first_observed", "latest_observed",
                "first_interest", "latest_interest", "change_points", "direction",
