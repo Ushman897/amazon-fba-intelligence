@@ -46,6 +46,14 @@ def classify_headers(headers: list[str]) -> dict:
     return {"schema_type": "unrecognised", "missing_required_columns": []}
 
 
+def _display_path(path: Path) -> str:
+    """Return a stable relative path for repository files and test fixtures."""
+    try:
+        return str(path.resolve().relative_to(ROOT.resolve()))
+    except ValueError:
+        return path.name
+
+
 def inspect_csv(path: Path) -> dict:
     try:
         with path.open("r", encoding="utf-8-sig", newline="") as handle:
@@ -77,7 +85,7 @@ def inspect_csv(path: Path) -> dict:
         if schema["schema_type"] == "unrecognised":
             warnings.append("Header does not match a known research template")
         return {
-            "file": str(path.relative_to(ROOT)),
+            "file": _display_path(path),
             "headers": headers,
             "data_rows": rows,
             "blank_rows": blank_rows,
