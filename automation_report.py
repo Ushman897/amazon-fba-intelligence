@@ -131,9 +131,25 @@ def inspect_csv(path: Path) -> dict:
             header for header in normalised_headers
             if normalised_headers.count(header) > 1
         })
+        canonical_header_conflicts = []
+        schema_name = schema.get("schema_type")
+        if schema_name in HEADER_ALIASES:
+            for canonical, alternatives in HEADER_ALIASES[schema_name].items():
+                accepted = {canonical, *alternatives}
+                present = [header for header in normalised_headers if header in accepted]
+                if len(present) > 1:
+                    canonical_header_conflicts.append({
+                        "field": canonical,
+                        "headers": present,
+                    })
         if duplicate_headers:
             warnings.append(
                 "Duplicate header(s) after normalisation: " + ", ".join(duplicate_headers)
+            )
+        for conflict in canonical_header_conflicts:
+            warnings.append(
+                "Multiple columns map to " + conflict["field"] + ": "
+                + ", ".join(conflict["headers"])
             )
         if not headers:
             warnings.append("CSV has no header row")
@@ -154,6 +170,7 @@ def inspect_csv(path: Path) -> dict:
             "blank_rows": blank_rows,
             "malformed_rows": malformed_rows,
             "duplicate_headers": duplicate_headers,
+            "canonical_header_conflicts": canonical_header_conflicts,
             "readable": True,
             **schema,
             "warnings": warnings,
@@ -181,6 +198,7 @@ def build_report(inspected: list[dict]) -> dict:
         and not item.get("missing_required_columns")
         and item.get("malformed_rows", 0) == 0
         and not item.get("duplicate_headers")
+        and not item.get("canonical_header_conflicts")
     )
     if usable:
         status_label = "ready_for_review"
