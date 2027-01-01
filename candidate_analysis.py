@@ -27,7 +27,7 @@ def analyse_candidates(frame: pd.DataFrame) -> pd.DataFrame:
     if frame is None or frame.empty:
         return pd.DataFrame()
 
-    lookup = {str(column).strip().lower(): column for column in frame.columns}
+    lookup = {str(column).strip().lower().replace(" ", "_").replace("-", "_"): column for column in frame.columns}
     result = pd.DataFrame(index=frame.index)
 
     for target, names in ALIASES.items():
