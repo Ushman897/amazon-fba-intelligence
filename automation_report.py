@@ -105,23 +105,41 @@ def _display_path(path: Path) -> str:
         return path.name
 
 
+def _is_trends_date_header(row: list[str]) -> bool:
+    return bool(row) and str(row[0]).strip().casefold() in {"week", "date", "month", "day"} and len(row) > 1
+
+
 def inspect_csv(path: Path) -> dict:
     try:
         with path.open("r", encoding="utf-8-sig", newline="") as handle:
             reader = csv.reader(handle, strict=True)
-            headers = next(reader, [])
-            rows = 0
-            malformed_rows = 0
-            blank_rows = 0
-            expected_width = len(headers)
-            for row in reader:
-                if not any(str(cell).strip() for cell in row):
-                    blank_rows += 1
-                    continue
-                rows += 1
-                if len(row) != expected_width:
-                    malformed_rows += 1
-        schema = classify_headers(headers)
+            all_rows = list(reader)
+
+        # Google Trends' original export may contain a metadata line before
+        # its actual Week/Date,term header. Recognise that native format so
+        # the scheduled report agrees with the interactive import parser.
+        trends_header_index = next(
+            (index for index, row in enumerate(all_rows) if _is_trends_date_header(row)),
+            None,
+        )
+        raw_trends_export = trends_header_index is not None and trends_header_index > 0
+        if raw_trends_export:
+            headers = all_rows[trends_header_index]
+            data_rows = all_rows[trends_header_index + 1:]
+            rows = sum(1 for row in data_rows if any(str(cell).strip() for cell in row))
+            blank_rows = sum(1 for row in data_rows if not any(str(cell).strip() for cell in row))
+            malformed_rows = sum(1 for row in data_rows if any(str(cell).strip() for cell in row) and len(row) != len(headers))
+            schema = {"schema_type": "search_trends", "missing_required_columns": []}
+            schema_format = "google_trends_raw_export"
+        else:
+            headers = all_rows[0] if all_rows else []
+            data_rows = all_rows[1:] if all_rows else []
+            rows = sum(1 for row in data_rows if any(str(cell).strip() for cell in row))
+            blank_rows = sum(1 for row in data_rows if not any(str(cell).strip() for cell in row))
+            malformed_rows = sum(1 for row in data_rows if any(str(cell).strip() for cell in row) and len(row) != len(headers))
+            schema = classify_headers(headers)
+            schema_format = "standard_csv"
+
         warnings = []
         normalised_headers = [
             str(header).strip().lower().replace(" ", "_").replace("-", "_")
@@ -133,7 +151,7 @@ def inspect_csv(path: Path) -> dict:
         })
         canonical_header_conflicts = []
         schema_name = schema.get("schema_type")
-        if schema_name in HEADER_ALIASES:
+        if schema_name in HEADER_ALIASES and not raw_trends_export:
             for canonical, alternatives in HEADER_ALIASES[schema_name].items():
                 accepted = {canonical, *alternatives}
                 present = [header for header in normalised_headers if header in accepted]
@@ -151,6 +169,8 @@ def inspect_csv(path: Path) -> dict:
                 "Multiple columns map to " + conflict["field"] + ": "
                 + ", ".join(conflict["headers"])
             )
+        if raw_trends_export:
+            warnings.append("Recognised original Google Trends export; search interest is not Amazon sales or demand")
         if not headers:
             warnings.append("CSV has no header row")
         if rows == 0:
@@ -166,6 +186,8 @@ def inspect_csv(path: Path) -> dict:
         return {
             "file": _display_path(path),
             "headers": headers,
+            "schema_format": schema_format,
+            "metadata_rows_before_header": trends_header_index if raw_trends_export else 0,
             "data_rows": rows,
             "blank_rows": blank_rows,
             "malformed_rows": malformed_rows,
