@@ -122,7 +122,7 @@ def inspect_csv(path: Path) -> dict:
             (index for index, row in enumerate(all_rows) if _is_trends_date_header(row)),
             None,
         )
-        raw_trends_export = trends_header_index is not None and trends_header_index > 0
+        raw_trends_export = trends_header_index is not None
         if raw_trends_export:
             headers = all_rows[trends_header_index]
             data_rows = all_rows[trends_header_index + 1:]
