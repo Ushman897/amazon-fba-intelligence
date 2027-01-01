@@ -43,7 +43,7 @@ def analyse_discovery(frame: pd.DataFrame) -> pd.DataFrame:
     if frame is None or frame.empty:
         return pd.DataFrame(columns=output_columns)
 
-    lookup = {str(c).strip().lower().replace(" ", "_"): c for c in frame.columns}
+    lookup = {str(c).strip().lower().replace(" ", "_").replace("-", "_"): c for c in frame.columns}
     result = pd.DataFrame(index=frame.index)
     aliases = {
         "product": ["product", "product_name", "name"],
