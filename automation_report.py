@@ -49,15 +49,29 @@ def classify_headers(headers: list[str]) -> dict:
 def inspect_csv(path: Path) -> dict:
     try:
         with path.open("r", encoding="utf-8-sig", newline="") as handle:
-            reader = csv.reader(handle)
+            reader = csv.reader(handle, strict=True)
             headers = next(reader, [])
-            rows = sum(1 for _ in reader)
+            rows = 0
+            malformed_rows = 0
+            blank_rows = 0
+            expected_width = len(headers)
+            for row in reader:
+                if not any(str(cell).strip() for cell in row):
+                    blank_rows += 1
+                    continue
+                rows += 1
+                if len(row) != expected_width:
+                    malformed_rows += 1
         schema = classify_headers(headers)
         warnings = []
         if not headers:
             warnings.append("CSV has no header row")
         if rows == 0:
             warnings.append("CSV contains no data rows")
+        if blank_rows:
+            warnings.append(f"CSV contains {blank_rows} blank row(s), ignored in the data-row count")
+        if malformed_rows:
+            warnings.append(f"{malformed_rows} data row(s) have a different number of fields from the header")
         if schema["missing_required_columns"]:
             warnings.append("Missing expected columns: " + ", ".join(schema["missing_required_columns"]))
         if schema["schema_type"] == "unrecognised":
@@ -66,6 +80,8 @@ def inspect_csv(path: Path) -> dict:
             "file": str(path.relative_to(ROOT)),
             "headers": headers,
             "data_rows": rows,
+            "blank_rows": blank_rows,
+            "malformed_rows": malformed_rows,
             "readable": True,
             **schema,
             "warnings": warnings,
