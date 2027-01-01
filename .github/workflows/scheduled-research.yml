@@ -52,6 +52,12 @@ jobs:
           print(f"- Data rows inventoried: {report['total_data_rows']}")
           print(f"- Generated (UTC): {report['generated_at_utc']}")
           print("")
+          print("**File checks**")
+          for item in report["files"]:
+              print(f"- {item['file']}: {item.get('schema_type', 'unknown')} ({item.get('data_rows', 0)} data rows)")
+              for warning in item.get("warnings", []):
+                  print(f"  - Warning: {warning}")
+          print("")
           print("**Limitations**")
           for item in report["limitations"]:
               print(f"- {item}")
