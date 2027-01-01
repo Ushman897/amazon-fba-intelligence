@@ -101,7 +101,7 @@ class AutomationReportTests(unittest.TestCase):
         ]
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "duplicate_headers.csv"
-            path.write_text(",".join(headers) + "\\n" + ",".join(["x"] * len(headers)) + "\\n", encoding="utf-8")
+            path.write_text(",".join(headers) + "\n" + ",".join(["x"] * len(headers)) + "\n", encoding="utf-8")
             result = inspect_csv(path)
         self.assertEqual(result["duplicate_headers"], ["selling_price"])
         self.assertTrue(any("Duplicate header" in warning for warning in result["warnings"]))
