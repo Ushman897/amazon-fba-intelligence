@@ -82,6 +82,30 @@ class AutomationReportTests(unittest.TestCase):
         }])
         self.assertEqual(report["status"], "needs_attention")
 
+    def test_duplicate_normalised_headers_prevent_file_from_being_usable(self):
+        report = build_report([{
+            "readable": True, "data_rows": 3, "malformed_rows": 0,
+            "duplicate_headers": ["selling_price"],
+            "schema_type": "product_discovery", "missing_required_columns": [],
+        }])
+        self.assertEqual(report["status"], "needs_attention")
+        self.assertEqual(report["structurally_usable_csv_files"], 0)
+
+    def test_inspect_csv_flags_duplicate_headers_after_normalisation(self):
+        headers = [
+            "product", "selling_price", "Selling Price", "supplier_cost",
+            "delivery_cost", "marketplace_fees", "other_unit_costs",
+            "monthly_sales_estimate", "competitor_count", "demand_evidence_type",
+            "source_url", "price_source_url", "demand_source_url",
+            "competition_source_url", "observed_at",
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "duplicate_headers.csv"
+            path.write_text(",".join(headers) + "\\n" + ",".join(["x"] * len(headers)) + "\\n", encoding="utf-8")
+            result = inspect_csv(path)
+        self.assertEqual(result["duplicate_headers"], ["selling_price"])
+        self.assertTrue(any("Duplicate header" in warning for warning in result["warnings"]))
+
     def test_malformed_rows_prevent_file_from_being_usable(self):
         report = build_report([{
             "readable": True, "data_rows": 3, "malformed_rows": 1,
