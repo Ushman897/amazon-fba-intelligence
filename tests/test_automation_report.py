@@ -37,6 +37,16 @@ class AutomationReportTests(unittest.TestCase):
         self.assertEqual(result["schema_type"], "supplier_offers")
         self.assertEqual(result["missing_required_columns"], ["shipping_cost"])
 
+    def test_classifies_hyphenated_alias_headers(self):
+        result = classify_headers([
+            "product-name", "amazon-price", "product-cost", "shipping-cost",
+            "amazon-fees", "other-costs", "monthly-units", "competitors",
+            "demand-type", "evidence-url", "price-evidence-url",
+            "demand-evidence-url", "competition-evidence-url", "date-observed",
+        ])
+        self.assertEqual(result["schema_type"], "product_discovery")
+        self.assertEqual(result["missing_required_columns"], [])
+
     def test_recognises_product_discovery_alias_headers(self):
         result = classify_headers([
             "product_name", "amazon_price", "product_cost", "shipping_cost",
