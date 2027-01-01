@@ -97,7 +97,7 @@ def inspect_csv(path: Path) -> dict:
         }
     except (OSError, UnicodeError, csv.Error) as exc:
         return {
-            "file": str(path.relative_to(ROOT)),
+            "file": _display_path(path),
             "readable": False,
             "schema_type": "unreadable",
             "warnings": ["File could not be parsed"],
